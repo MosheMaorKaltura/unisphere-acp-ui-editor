@@ -1,0 +1,545 @@
+# User Stories for AccessControlProfile UI
+
+## Profile Management
+- **As an administrator, I want to create new access control profiles** so I can define security rule sets for my content
+  - Must validate name length (1-128 characters) [1](#1-0) 
+  - Must validate system name uniqueness across partner [2](#1-1) 
+  - Must validate description max length (1024 characters) [3](#1-2) 
+  - Enforces maximum profiles per partner limit [4](#1-3) 
+
+- **As an administrator, I want to view access control profile details** including metadata and configured rules
+  - Displays id, partnerId, name, systemName, description, createdAt, updatedAt, isDefault [5](#1-4) 
+
+- **As an administrator, I want to update access control profiles** so I can modify security configurations
+  - Validates system name uniqueness on update (excluding current profile) [6](#1-5) 
+  - Allows partial updates with validation [7](#1-6) 
+
+- **As an administrator, I want to delete access control profiles** so I can remove unused security configurations
+  - Prevents deletion of default profiles [8](#1-7) 
+  - Soft deletes by setting deletedAt timestamp [9](#1-8) 
+
+## Profile Configuration
+- **As an administrator, I want to set a profile as default** so it automatically applies to new content
+  - Updates partner's defaultAccessControlId when isDefault=true [10](#1-9) 
+
+- **As an administrator, I want to configure system names** for programmatic profile identification
+  - Optional field with max 128 characters [11](#1-10) 
+  - Must be unique within partner [2](#1-1) 
+
+## Rules Management
+- **As an administrator, I want to configure access control rules** within profiles to define specific restrictions
+  - Profiles contain an array of KalturaRule objects [12](#1-11) 
+  - Rules are mapped to rulesArray in the database [13](#1-12) 
+
+## Error Handling & Validation
+- **As an administrator, I want clear error messages** when profile operations fail
+  - Returns ACCESS_CONTROL_ID_NOT_FOUND for invalid IDs [14](#1-13) 
+  - Returns CANNOT_DELETE_DEFAULT_ACCESS_CONTROL when attempting to delete default [15](#1-14) 
+  - Returns SYSTEM_NAME_ALREADY_EXISTS for duplicate system names [16](#1-15) 
+
+## Notes
+- AccessControlProfileService is the current service; AccessControlService is deprecated [17](#1-16) 
+- Both services use the same underlying accessControl database model [18](#1-17) 
+- Profile list operation supports filtering and pagination [19](#1-18)
+
+### Citations
+
+**File:** api_v3/lib/types/accessControl/KalturaAccessControlProfile.php (L16-76)
+```php
+	public $id;
+	
+	/**
+	 * @var int
+	 * @readonly
+	 */
+	public $partnerId;
+	
+	/**
+	 * The name of the Access Control Profile
+	 * 
+	 * @var string
+	 */
+	public $name;
+	
+	/**
+	 * System name of the Access Control Profile
+	 * 
+	 * @var string
+	 * @filter eq,in
+	 */
+	public $systemName;
+	
+	/**
+	 * The description of the Access Control Profile
+	 * 
+	 * @var string
+	 */
+	public $description;
+	
+	/**
+	 * Creation time as Unix timestamp (In seconds) 
+	 * 
+	 * @var time
+	 * @readonly
+	 * @filter gte,lte,order
+	 */
+	public $createdAt;
+	
+	/**
+	 * Update time as Unix timestamp (In seconds) 
+	 * 
+	 * @var time
+	 * @readonly
+	 * @filter gte,lte,order
+	 */
+	public $updatedAt;
+	
+	/**
+	 * True if this access control profile is the partner default
+	 *  
+	 * @var KalturaNullableBoolean
+	 */
+	public $isDefault;
+	
+	/**
+	 * Array of access control rules
+	 * 
+	 * @var KalturaRuleArray
+	 */
+	public $rules;
+```
+
+**File:** api_v3/lib/types/accessControl/KalturaAccessControlProfile.php (L88-89)
+```php
+		"rules" => "rulesArray",
+	);
+```
+
+**File:** api_v3/lib/types/accessControl/KalturaAccessControlProfile.php (L104-105)
+```php
+		$this->validatePropertyMaxLength('systemName', 128, true);
+		$this->validatePropertyMaxLength('description', 1024, true);
+```
+
+**File:** api_v3/lib/types/accessControl/KalturaAccessControlProfile.php (L113-113)
+```php
+		$this->validatePropertyMinMaxLength('name', 1, 128);
+```
+
+**File:** api_v3/lib/types/accessControl/KalturaAccessControlProfile.php (L116-122)
+```php
+		if($this->systemName)
+		{
+			$c = KalturaCriteria::create(accessControlPeer::OM_CLASS);
+			$c->add(accessControlPeer::SYSTEM_NAME, $this->systemName);
+			if(accessControlPeer::doCount($c))
+				throw new KalturaAPIException(KalturaErrors::SYSTEM_NAME_ALREADY_EXISTS, $this->systemName);
+		}
+```
+
+**File:** api_v3/lib/types/accessControl/KalturaAccessControlProfile.php (L134-135)
+```php
+		$this->validatePropertyMinMaxLength('name', 1, 128, true);
+		$this->validate();
+```
+
+**File:** api_v3/lib/types/accessControl/KalturaAccessControlProfile.php (L137-144)
+```php
+		if($this->systemName)
+		{
+			$c = KalturaCriteria::create(accessControlPeer::OM_CLASS);
+			$c->add(accessControlPeer::ID, $sourceObject->getId(), Criteria::NOT_EQUAL);
+			$c->add(accessControlPeer::SYSTEM_NAME, $this->systemName);
+			if(accessControlPeer::doCount($c))
+				throw new KalturaAPIException(KalturaErrors::SYSTEM_NAME_ALREADY_EXISTS, $this->systemName);
+		}
+```
+
+**File:** api_v3/lib/types/accessControl/KalturaAccessControlProfile.php (L154-155)
+```php
+		if(!$dbAccessControlProfile)
+			$dbAccessControlProfile = new accessControl();
+```
+
+**File:** alpha/lib/model/accessControl.php (L71-78)
+```php
+		$c = new Criteria();
+		$c->add(accessControlPeer::PARTNER_ID, $this->getPartnerId());
+		$count = accessControlPeer::doCount($c);
+		
+		$partner = PartnerPeer::retrieveByPK($this->getPartnerId());
+		$maxAccessControls = $partner->getAccessControls();
+		if ($count >= $maxAccessControls)
+			throw new kCoreException("Max number of access control profiles [$maxAccessControls] was reached", kCoreException::MAX_NUMBER_OF_ACCESS_CONTROLS_REACHED, $maxAccessControls);
+```
+
+**File:** alpha/lib/model/accessControl.php (L94-99)
+```php
+		$partner = PartnerPeer::retrieveByPK($this->getPartnerId());
+		if (!$this->isNew() && $this->isDefault === true && $partner && $partner->getDefaultAccessControlId() !== $this->getId())
+		{
+			$partner->setDefaultAccessControlId($this->getId());
+			$partner->save();
+		}
+```
+
+**File:** api_v3/services/AccessControlProfileService.php (L47-47)
+```php
+			throw new KalturaAPIException(KalturaErrors::ACCESS_CONTROL_ID_NOT_FOUND, $id);
+```
+
+**File:** api_v3/services/AccessControlProfileService.php (L93-94)
+```php
+		if ($dbAccessControl->getIsDefault())
+			throw new KalturaAPIException(KalturaErrors::CANNOT_DELETE_DEFAULT_ACCESS_CONTROL);
+```
+
+**File:** api_v3/services/AccessControlProfileService.php (L96-96)
+```php
+		$dbAccessControl->setDeletedAt(time());
+```
+
+**File:** api_v3/services/AccessControlProfileService.php (L124-133)
+```php
+	function listAction(KalturaAccessControlProfileFilter $filter = null, KalturaFilterPager $pager = null)
+	{
+		if (!$filter)
+			$filter = new KalturaAccessControlProfileFilter();
+			
+		if(!$pager)
+			$pager = new KalturaFilterPager();
+			
+		return $filter->getListResponse($pager, $this->getResponseProfile());
+	}
+```
+
+**File:** api_v3/services/AccessControlService.php (L7-7)
+```php
+ * @deprecated use accessControlProfile service instead
+```
+
+# Access Control Profile Rules
+
+## Restriction Rules
+- **Country Restriction**: Block or allow access based on geographic location [1](#2-0) 
+- **IP Address Restriction**: Control access based on client IP addresses with support for IP tree optimization [2](#2-1) 
+- **User Agent Restriction**: Block specific browsers, bots, or client applications [3](#2-2) 
+- **Site/Domain Restriction**: Limit where content can be embedded or accessed based on referrer domain [4](#2-3) 
+- **Schedule Restriction**: Control access based on date/time windows [5](#2-4) 
+- **Session Restriction**: Require valid Kaltura session with specific privileges [6](#2-5) 
+- **Preview Restriction**: Allow limited preview duration before requiring full authentication [6](#2-5) 
+
+## Action Rules
+- **Block Action**: Completely deny access when conditions are met [7](#2-6) 
+- **Limit Delivery Profiles**: Restrict which streaming delivery profiles can be used [8](#2-7) 
+- **Limit Flavors**: Control which video quality flavors are available [9](#2-8) 
+- **Serve From Server Node**: Direct traffic to specific edge servers [10](#2-9) 
+- **Modify Request Host Regex**: Rewrite request hostnames using regex patterns [11](#2-10) 
+- **DRM Policy Action**: Apply specific DRM licensing policies [12](#2-11) 
+
+## Rule Configuration
+- **Context Types**: Apply rules to specific contexts (PLAY, DOWNLOAD, etc.) [13](#2-12) 
+- **Conditions**: Define complex rule conditions using AND/OR logic
+- **Stop Processing**: Halt further rule evaluation when matched [14](#2-13) 
+- **Force Admin Validation**: Bypass rule skipping for admin sessions [15](#2-14) 
+- **Cache Control**: Disable response caching for specific rules [16](#2-15) 
+
+## Notes
+- Rules are stored as serialized arrays in the database with optional compression [17](#2-16) 
+- The system supports both legacy restriction types and new flexible rule-based approach [18](#2-17) 
+- Rules can be optimized using IP tree structures for large-scale deployments [19](#2-18) 
+- Each rule can have multiple conditions and actions [20](#2-19) 
+
+Wiki pages you might want to explore:
+- [Overview (kaltura/server)](/wiki/kaltura/server#1)
+
+### Citations
+
+**File:** alpha/apps/kaltura/lib/kPlaybackContextDataHelper.php (L102-106)
+```php
+			/* @var $action kAccessControlAction */
+			if ($action->getType() == RuleActionType::BLOCK)
+			{
+				return true;
+			}
+```
+
+**File:** alpha/apps/kaltura/lib/kPlaybackContextDataHelper.php (L130-131)
+```php
+		if ($contextDataHelper->getContextDataResult()->getIsCountryRestricted())
+			$playbackAccessContorlMessages[] = new kAccessControlMessage(RuleRestrictions::COUNTRY_RESTRICTED_CODE, RuleRestrictions::COUNTRY_RESTRICTED);
+```
+
+**File:** alpha/apps/kaltura/lib/kPlaybackContextDataHelper.php (L137-138)
+```php
+		if ($contextDataHelper->getContextDataResult()->getIsUserAgentRestricted())
+			$playbackAccessContorlMessages[] = new kAccessControlMessage(RuleRestrictions::USER_AGENT_RESTRICTED_CODE, RuleRestrictions::USER_AGENT_RESTRICTED);
+```
+
+**File:** alpha/apps/kaltura/lib/kPlaybackContextDataHelper.php (L139-140)
+```php
+		if ($contextDataHelper->getContextDataResult()->getIsSiteRestricted())
+			$playbackAccessContorlMessages[] = new kAccessControlMessage(RuleRestrictions::SITE_RESTRICTED_CODE, RuleRestrictions::SITE_RESTRICTED);
+```
+
+**File:** alpha/apps/kaltura/lib/kPlaybackContextDataHelper.php (L141-142)
+```php
+		if (!$this->isScheduledNow)
+			$playbackAccessContorlMessages[] = new kAccessControlMessage(RuleRestrictions::SCHEDULED_RESTRICTED_CODE, RuleRestrictions::SCHEDULED_RESTRICTED);
+```
+
+**File:** alpha/apps/kaltura/lib/kPlaybackContextDataHelper.php (L160-164)
+```php
+			if ($action->getType() == RuleActionType::LIMIT_DELIVERY_PROFILES)
+			{
+				/* @var $action kAccessControlLimitDeliveryProfilesAction */
+				$deliveryProfileIds = explode(',', $action->getDeliveryProfileIds());
+				$deliveryProfilesParamsNotIn = $action->getIsBlockedList();
+```
+
+**File:** alpha/lib/model/accessControl.php (L43-44)
+```php
+	const SERVE_FROM_SERVER_NODE_RULE = 'SERVE_FROM_SERVER_NODE_RULE';
+	const CUSTOM_DATA_SPECIAL_PROPERTIES = 'special_properties';
+```
+
+**File:** alpha/lib/model/accessControl.php (L162-182)
+```php
+	public function hasRules($contextType = null, $actionTypes = null)
+	{
+		$rules = $this->getRulesArray();
+		if (is_null($contextType))
+			return count($rules) ? true : false;
+
+		foreach($rules as $rule)
+		{
+			/* @var $rule kRule */
+			$contexts = $rule->getContexts();
+			if(!is_array($contexts) || !count($contexts))
+			{
+				return $rule->hasActionType($actionTypes);
+			}
+			
+			if (in_array($contextType, $contexts))
+			{
+				return $rule->hasActionType($actionTypes);
+			}
+		}
+		return false;
+```
+
+**File:** alpha/lib/model/accessControl.php (L185-210)
+```php
+	public function filterRulesByTree(&$rules)
+	{
+		// in case of an IP optimization tree filter relevant rules
+		$ipTree = $this->getIpTree();
+		if ($ipTree)
+		{
+			// get the ip the tree was optimized for
+			$header = $ipTree[self::IP_TREE_HEADER];
+			$acceptInternalIps = $ipTree[self::IP_TREE_ACCEPT_INTERNAL_IPS];
+			$ip = null;
+			if ($header)
+			{
+				$ip = infraRequestUtils::getIpFromHttpHeader($header, $acceptInternalIps, true);
+				if ($ip)
+				{
+					$this->getScope()->setOutputVar(kIpAddressCondition::PARTNER_INTERNAL_IP, $ip);
+				}
+			}
+			else
+			{
+				$ip = infraRequestUtils::getRemoteAddress();
+			}
+
+			// find relevant rules and add the rules the tree didn't optimize
+			$values = kIpAddressUtils::traverseIpTree($ip, $ipTree[self::IP_TREE_TREE]);
+				
+```
+
+**File:** alpha/lib/model/accessControl.php (L299-300)
+```php
+			if($checkForceAdminValidation && $skipRulesValidation && !$rule->getForceAdminValidation())
+				continue;
+```
+
+**File:** alpha/lib/model/accessControl.php (L304-305)
+```php
+			if($rule->shouldDisableCache())
+				$disableCache = true;
+```
+
+**File:** alpha/lib/model/accessControl.php (L311-313)
+```php
+				if ($rule->getStopProcessing())
+					break;
+			}
+```
+
+**File:** alpha/lib/model/accessControl.php (L324-342)
+```php
+	public function setRulesArray(array $rules)
+	{
+		$serializedRulesArray = serialize($rules);
+		
+		if(strlen($serializedRulesArray) > myCustomData::MAX_TEXT_FIELD_SIZE)
+		{
+			$this->setRulesArrayCompressed(true);
+			$serializedRulesArray = gzcompress($serializedRulesArray);
+			if(strlen(utf8_encode($serializedRulesArray)) > myCustomData::MAX_MEDIUM_TEXT_FIELD_SIZE)
+				throw new kCoreException('Exceeded max size allowed for access control', kCoreException::EXCEEDED_MAX_CUSTOM_DATA_SIZE);
+				
+		}
+		else 
+		{
+			$this->setRulesArrayCompressed(false);
+		}
+		
+		$this->setRules($serializedRulesArray);
+	}
+```
+
+**File:** alpha/lib/model/accessControl.php (L386-408)
+```php
+		// TODO - remove after full migration
+		if(is_null($rulesString) || $migrate)
+		{
+			if (!is_null($this->getSiteRestrictType()))
+				$rules[] = new kAccessControlSiteRestriction($this);
+				
+			if (!is_null($this->getCountryRestrictType()))
+				$rules[] = new kAccessControlCountryRestriction($this);
+				
+			if (!is_null($this->getKsRestrictPrivilege()))
+			{
+				if($this->getPrvRestrictPrivilege())
+					$rules[] = new kAccessControlPreviewRestriction($this);
+				else
+					$rules[] = new kAccessControlSessionRestriction($this);
+			}
+				
+			if (!is_null($this->getFromCustomData(self::IP_ADDRESS_RESTRICTION_COLUMN_NAME)))
+				$rules[] = new kAccessControlIpAddressRestriction($this);
+				
+			if (!is_null($this->getFromCustomData(self::USER_AGENT_RESTRICTION_COLUMN_NAME)))
+				$rules[] = new kAccessControlUserAgentRestriction($this);
+		}
+```
+
+**File:** alpha/lib/model/accessControl.php (L462-498)
+```php
+	public function buildRulesIpTree()
+	{
+		$rules = $this->getRulesArray();
+		
+		$unfilteredRules = array();
+		$ipTree = array();
+
+		// find most common ip cond type rule (internal / specific header + accept internal ips)
+		$ipRuleConds = array();
+		$largestCondType = false;
+		
+		for($ruleNum = 0; $ruleNum < count($rules); $ruleNum++)
+		{
+			$rule = $rules[$ruleNum];
+			$conditions = $rule->getConditions() ? $rule->getConditions() : array();
+			for($condNum = 0; $condNum < count($conditions); $condNum++)
+			{
+				$condition = $conditions[$condNum];
+				if ($condition->getNot() || !($condition instanceof kIpAddressCondition))
+					continue;
+				
+				$key = $condition->getHttpHeader() . ',' . $condition->getAcceptInternalIps();
+				if (!isset($ipRuleConds[$key])) {
+					$ipRuleConds[$key] = array();
+				}
+
+				$ipRuleConds[$key][] = array($ruleNum, $condNum);
+
+				if (!$largestCondType || count($ipRuleConds[$key]) > count($ipRuleConds[$largestCondType])) {
+					$largestCondType = $key;
+				}
+			}
+		}
+		
+		// don't bother with building the ip tree for a small number of conditions
+		if ($largestCondType === false || count($ipRuleConds[$largestCondType]) < 100)
+			return null;
+```
+
+**File:** alpha/apps/kaltura/lib/KSecureEntryHelper.class.php (L241-254)
+```php
+	public function filterAllowedFlavorParams(array $flavorParamsIds)
+	{
+		$actionList = $this->getActionList(RuleActionType::LIMIT_FLAVORS);
+		if ($actionList)
+		{
+			// take only the first LIMIT_FLAVORS action
+			$action = reset($actionList);
+		
+			$actionflavorParamsIds = explode(',', $action->getFlavorParamsIds());
+			$flavorParamsIds = $action->getIsBlockedList() ? array_diff($flavorParamsIds, $actionflavorParamsIds) :	array_intersect($flavorParamsIds, $actionflavorParamsIds);
+		}
+		
+		return $flavorParamsIds;
+	}
+```
+
+**File:** alpha/apps/kaltura/lib/access_control/model/actions/kAccessControlModifyRequestHostRegexAction.php (L6-33)
+```php
+class kAccessControlModifyRequestHostRegexAction extends kRuleAction 
+{
+	const REPLACMENT_HOST_NAME_TOKEN = "{hostname}";
+	
+	/**
+	 * @var string
+	 */
+	protected $pattern;
+	
+	/**
+	 * @var string
+	 */
+	protected $replacement;
+	
+	/**
+	 * @var int
+	 */
+	protected $replacmenServerNodeId;
+	
+	/**
+	 * @var int
+	 */
+	protected $checkAliveTimeoutMs;
+	
+	public function __construct() 
+	{
+		parent::__construct(RuleActionType::REQUEST_HOST_REGEX);
+	}
+```
+
+**File:** plugins/drm/providers/playready/lib/kPlayReadyPartnerSetup.php (L84-95)
+```php
+	private static function addAccessControlRule($priviledge, $policyId)
+	{
+		$rule = new kRule();
+		$condition = new kAuthenticatedCondition();
+		$condition->setPrivileges(array($priviledge));
+		$action = new kAccessControlDrmPolicyAction();
+		$action->setPolicyId($policyId);
+		$rule->setConditions(array($condition));
+		$rule->setActions(array($action));
+		$rule->setContexts(array(ContextType::PLAY));
+		return $rule;
+	}
+```
+
+**File:** api_v3/lib/types/accessControl/KalturaAccessControlProfile.php (L72-76)
+```php
+	 * Array of access control rules
+	 * 
+	 * @var KalturaRuleArray
+	 */
+	public $rules;
+```
+
