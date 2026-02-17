@@ -120,7 +120,7 @@ export default function AccessControlProfileForm({
       <Controller
         name="rules"
         control={control}
-        render={() => null}
+        render={() => <></>}
       />
 
       <div className="bg-white shadow-sm rounded-lg p-6">

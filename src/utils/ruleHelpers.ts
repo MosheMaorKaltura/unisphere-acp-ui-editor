@@ -639,7 +639,7 @@ export function getRuleCategory(rule: Rule): RuleCategory {
 
   if (rule.conditions?.some((c) => {
     const typeNum = typeof c.type === 'number' ? c.type : parseInt(String(c.type), 10);
-    return restrictionConditions.includes(c.type) || restrictionNumericTypes.includes(typeNum);
+    return restrictionConditions.includes(c.type as ConditionType) || restrictionNumericTypes.includes(typeNum);
   })) {
     return RuleCategory.RESTRICTION;
   }
