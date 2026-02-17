@@ -7,13 +7,38 @@ export default {
   theme: {
     extend: {
       colors: {
+        // Kaltura KMC Color Palette
         primary: {
-          50: '#f0f9ff',
-          100: '#e0f2fe',
-          500: '#0ea5e9',
-          600: '#0284c7',
-          700: '#0369a1',
+          50: '#e3f2fd',
+          100: '#bbdefb',
+          200: '#90caf9',
+          300: '#64b5f6',
+          400: '#42a5f5',
+          500: '#2196f3',  // KMC Accent Blue
+          600: '#1e88e5',
+          700: '#1976d2',
+          800: '#1565c0',  // KMC Primary Blue (Navigation)
+          900: '#0d47a1',
+        },
+        gray: {
+          50: '#fafafa',
+          100: '#f5f5f5',
+          200: '#eeeeee',
+          300: '#e0e0e0',
+          400: '#bdbdbd',
+          500: '#9e9e9e',
+          600: '#757575',
+          700: '#666666',
+          800: '#424242',
+          900: '#212121',
         }
+      },
+      boxShadow: {
+        'kmc': '0 1px 3px 0 rgba(0, 0, 0, 0.08), 0 1px 2px 0 rgba(0, 0, 0, 0.04)',
+        'kmc-md': '0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04)',
+      },
+      borderRadius: {
+        'kmc': '4px',
       }
     },
   },

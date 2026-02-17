@@ -1,7 +1,6 @@
 import { Outlet, Link } from 'react-router-dom';
 import { useState } from 'react';
 import { useAuth } from '@/contexts/AuthContext';
-import Button from '@/components/ui/Button';
 
 export default function Layout() {
   const { logout, partnerId } = useAuth();
@@ -21,30 +20,29 @@ export default function Layout() {
 
   return (
     <div className="min-h-screen bg-gray-50">
-      {/* Header */}
-      <header className="bg-white shadow-sm">
+      {/* Header - KMC Style */}
+      <header className="bg-primary-800 shadow-md">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="flex justify-between items-center h-16">
+          <div className="flex justify-between items-center h-14">
             <div className="flex items-center">
               <Link to="/profiles" className="flex items-center">
-                <h1 className="text-xl font-bold text-primary-600">
+                <h1 className="text-lg font-semibold text-white">
                   Kaltura Access Control Manager
                 </h1>
               </Link>
             </div>
 
             <div className="flex items-center gap-4">
-              <span className="text-sm text-gray-600">Partner ID: {partnerId}</span>
+              <span className="text-sm text-white/90">Partner: {partnerId}</span>
 
               {/* Logout Dropdown */}
               <div className="relative">
-                <Button
-                  variant="ghost"
-                  size="sm"
+                <button
                   onClick={() => setShowLogoutMenu(!showLogoutMenu)}
+                  className="text-sm text-white/90 hover:text-white transition-colors px-3 py-1.5 rounded-kmc hover:bg-white/10"
                 >
                   Logout ▾
-                </Button>
+                </button>
 
                 {showLogoutMenu && (
                   <>
@@ -55,17 +53,17 @@ export default function Layout() {
                     />
 
                     {/* Menu */}
-                    <div className="absolute right-0 mt-2 w-56 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-20">
+                    <div className="absolute right-0 mt-2 w-56 rounded-kmc shadow-kmc-md bg-white border border-gray-200 z-20">
                       <div className="py-1">
                         <button
                           onClick={handleLogout}
-                          className="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100"
+                          className="block w-full text-left px-4 py-2.5 text-sm text-gray-700 hover:bg-gray-50 transition-colors"
                         >
                           Logout
                         </button>
                         <button
                           onClick={handleLogoutAndForget}
-                          className="block w-full text-left px-4 py-2 text-sm text-red-700 hover:bg-red-50"
+                          className="block w-full text-left px-4 py-2.5 text-sm text-red-600 hover:bg-red-50 transition-colors border-t border-gray-200"
                         >
                           Logout & Forget Credentials
                         </button>
@@ -85,9 +83,9 @@ export default function Layout() {
       </main>
 
       {/* Footer */}
-      <footer className="bg-white border-t border-gray-200 mt-12">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
-          <p className="text-center text-sm text-gray-500">
+      <footer className="bg-white border-t border-gray-200 mt-auto">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+          <p className="text-center text-xs text-gray-600">
             © {new Date().getFullYear()} Kaltura Inc. All rights reserved.
           </p>
         </div>

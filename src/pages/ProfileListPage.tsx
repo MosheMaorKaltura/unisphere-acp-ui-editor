@@ -38,117 +38,108 @@ export default function ProfileListPage() {
 
   if (error) {
     return (
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
-        <div className="bg-red-50 border border-red-200 rounded-md p-4">
-          <h3 className="text-sm font-medium text-red-800">Error loading profiles</h3>
-          <p className="mt-2 text-sm text-red-700">{(error as Error).message}</p>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div className="bg-red-50 border border-red-200 rounded-kmc p-4">
+          <h3 className="text-sm font-semibold text-red-800">Error loading profiles</h3>
+          <p className="mt-1.5 text-sm text-red-700">{(error as Error).message}</p>
         </div>
       </div>
     );
   }
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
       {/* Header */}
-      <div className="sm:flex sm:items-center sm:justify-between mb-8">
+      <div className="sm:flex sm:items-center sm:justify-between mb-6">
         <div>
-          <h1 className="text-3xl font-bold text-gray-900">Access Control Profiles</h1>
-          <p className="mt-2 text-sm text-gray-700">
+          <h1 className="text-2xl font-semibold text-gray-900">Access Control Profiles</h1>
+          <p className="mt-1 text-sm text-gray-600">
             Manage security rule sets for your content
           </p>
         </div>
         <div className="mt-4 sm:mt-0">
           <Link to="/profiles/create">
-            <Button variant="primary">Create New Profile</Button>
+            <Button variant="primary">+ Create New Profile</Button>
           </Link>
         </div>
       </div>
 
       {/* Loading State */}
       {isLoading && (
-        <div className="text-center py-12">
-          <div className="inline-block animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600"></div>
-          <p className="mt-2 text-sm text-gray-500">Loading profiles...</p>
+        <div className="kmc-card text-center py-16">
+          <div className="inline-block animate-spin rounded-full h-8 w-8 border-2 border-gray-200 border-t-primary-500"></div>
+          <p className="mt-3 text-sm text-gray-600">Loading profiles...</p>
         </div>
       )}
 
       {/* Profiles List */}
       {!isLoading && data && (
         <>
-          <div className="bg-white shadow-sm rounded-lg overflow-hidden">
+          <div className="kmc-card overflow-hidden">
             <div className="overflow-x-auto">
-              <table className="min-w-full divide-y divide-gray-200" style={{ minWidth: '900px' }}>
-              <thead className="bg-gray-50">
+              <table className="kmc-table" style={{ minWidth: '900px' }}>
+              <thead>
                 <tr>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/5">
-                    Name
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/6">
-                    System Name
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-1/4">
-                    Description
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-20">
-                    Status
-                  </th>
-                  <th className="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider w-28">
-                    Created
-                  </th>
-                  <th className="px-6 py-3 text-right text-xs font-medium text-gray-500 uppercase tracking-wider w-40">
-                    Actions
-                  </th>
+                  <th className="w-1/5">Name</th>
+                  <th className="w-1/6">System Name</th>
+                  <th className="w-1/4">Description</th>
+                  <th className="w-20">Status</th>
+                  <th className="w-28">Created</th>
+                  <th className="text-right w-40">Actions</th>
                 </tr>
               </thead>
-              <tbody className="bg-white divide-y divide-gray-200">
+              <tbody>
                 {data.objects.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="px-6 py-12 text-center text-sm text-gray-500">
-                      No access control profiles found. Create your first profile to get started.
+                    <td colSpan={6} className="text-center py-16">
+                      <div className="text-gray-500">
+                        <p className="text-sm">No access control profiles found.</p>
+                        <p className="text-xs mt-1">Create your first profile to get started.</p>
+                      </div>
                     </td>
                   </tr>
                 ) : (
                   data.objects.map((profile) => (
-                    <tr key={profile.id} className="hover:bg-gray-50">
-                      <td className="px-6 py-4 whitespace-nowrap w-1/5">
-                        <div className="text-sm font-medium text-gray-900">
+                    <tr key={profile.id}>
+                      <td className="w-1/5">
+                        <div className="font-medium text-gray-900">
                           <Link
                             to={`/profiles/${profile.id}`}
-                            className="hover:text-primary-600"
+                            className="hover:text-primary-500 transition-colors"
                           >
                             {profile.name}
                           </Link>
                         </div>
-                        <div className="text-sm text-gray-500">ID: {profile.id}</div>
+                        <div className="text-xs text-gray-500 mt-0.5">ID: {profile.id}</div>
                       </td>
-                      <td className="px-6 py-4 w-1/6">
-                        <div className="text-sm text-gray-900 break-words">
+                      <td className="w-1/6">
+                        <div className="break-words text-gray-700">
                           {profile.systemName || '-'}
                         </div>
                       </td>
-                      <td className="px-6 py-4 w-1/4">
-                        <div className="text-sm text-gray-900 line-clamp-2">
+                      <td className="w-1/4">
+                        <div className="line-clamp-2 text-gray-700">
                           {profile.description || '-'}
                         </div>
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap w-20">
+                      <td className="whitespace-nowrap w-20">
                         {profile.isDefault === NullableBoolean.TRUE_VALUE ? (
-                          <span className="inline-flex rounded-full bg-green-100 px-2 text-xs font-semibold leading-5 text-green-800">
+                          <span className="inline-flex rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800">
                             Default
                           </span>
                         ) : (
-                          <span className="inline-flex rounded-full bg-gray-100 px-2 text-xs font-semibold leading-5 text-gray-800">
+                          <span className="inline-flex rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700">
                             Active
                           </span>
                         )}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-sm text-gray-500 w-28">
+                      <td className="whitespace-nowrap text-gray-600 w-28">
                         {profile.createdAt
                           ? new Date(profile.createdAt * 1000).toLocaleDateString()
                           : '-'}
                       </td>
-                      <td className="px-6 py-4 whitespace-nowrap text-right text-sm font-medium w-40">
-                        <div className="flex justify-end gap-2 flex-shrink-0">
+                      <td className="whitespace-nowrap text-right w-40">
+                        <div className="flex justify-end gap-1.5 flex-shrink-0">
                           <Link to={`/profiles/${profile.id}`}>
                             <Button variant="ghost" size="sm">
                               View
@@ -183,8 +174,8 @@ export default function ProfileListPage() {
 
           {/* Pagination */}
           {data.totalCount > pageSize && (
-            <div className="mt-6 flex items-center justify-between">
-              <div className="text-sm text-gray-700">
+            <div className="mt-4 px-4 py-3 bg-gray-50 border-t border-gray-200 rounded-b-kmc flex items-center justify-between">
+              <div className="text-xs text-gray-600">
                 Showing page {pageIndex} of {Math.ceil(data.totalCount / pageSize)} ({data.totalCount} total)
               </div>
               <div className="flex gap-2">

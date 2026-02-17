@@ -123,12 +123,14 @@ export default function AccessControlProfileForm({
         render={() => <></>}
       />
 
-      <div className="bg-white shadow-sm rounded-lg p-6">
-        <h2 className="text-xl font-semibold mb-6 text-gray-900">
-          {isEditMode ? 'Edit Access Control Profile' : 'Create Access Control Profile'}
-        </h2>
+      <div className="kmc-card">
+        <div className="kmc-card-header">
+          <h2 className="text-lg font-semibold text-gray-900">
+            {isEditMode ? 'Edit Access Control Profile' : 'Create Access Control Profile'}
+          </h2>
+        </div>
 
-        <div className="space-y-5">
+        <div className="kmc-card-body space-y-5">
           {/* Name Field */}
           <FormInput
             label="Name"
@@ -196,9 +198,9 @@ export default function AccessControlProfileForm({
 
           {/* Read-only fields for edit mode */}
           {isEditMode && profile && (
-            <div className="border-t pt-5">
-              <h3 className="text-sm font-medium text-gray-700 mb-3">Profile Information</h3>
-              <dl className="grid grid-cols-1 gap-x-4 gap-y-3 sm:grid-cols-2">
+            <div className="border-t border-gray-200 pt-5 mt-6">
+              <h3 className="text-sm font-semibold text-gray-700 mb-4">Profile Information</h3>
+              <dl className="grid grid-cols-1 gap-x-6 gap-y-3 sm:grid-cols-2">
                 <div>
                   <dt className="text-sm font-medium text-gray-500">Profile ID</dt>
                   <dd className="mt-1 text-sm text-gray-900">{profile.id}</dd>
@@ -230,16 +232,16 @@ export default function AccessControlProfileForm({
       </div>
 
       {/* Rules Management Section */}
-      <div className="bg-white shadow-sm rounded-lg p-6">
-        <div className="flex items-center justify-between mb-4">
+      <div className="kmc-card">
+        <div className="kmc-card-header flex items-center justify-between">
           <div>
-            <h3 className="text-lg font-medium text-gray-900">Access Control Rules</h3>
-            <p className="text-sm text-gray-500 mt-1">
+            <h3 className="text-lg font-semibold text-gray-900">Access Control Rules</h3>
+            <p className="text-sm text-gray-600 mt-1">
               Configure rules to control access to content. Rules can include country restrictions,
               IP address limits, site restrictions, and more.
             </p>
             {isDirty && isEditMode && (
-              <p className="text-sm text-orange-600 mt-2 font-medium">
+              <p className="text-xs text-orange-600 mt-2 font-medium">
                 ⚠️ You have unsaved changes. Click "Update Profile" below to save.
               </p>
             )}
@@ -249,7 +251,7 @@ export default function AccessControlProfileForm({
           </Button>
         </div>
 
-        <div className="mt-4">
+        <div className="kmc-card-body pt-0">
           <RulesList
             rules={rules}
             onEdit={handleEditRule}
@@ -272,7 +274,7 @@ export default function AccessControlProfileForm({
       />
 
       {/* Form Actions */}
-      <div className="flex justify-end gap-3">
+      <div className="flex justify-end gap-3 pt-4 border-t border-gray-200">
         <Button type="button" variant="secondary" onClick={onCancel} disabled={isLoading}>
           Cancel
         </Button>
