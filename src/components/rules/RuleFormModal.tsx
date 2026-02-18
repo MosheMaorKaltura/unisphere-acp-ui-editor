@@ -20,6 +20,7 @@ import { createEmptyRule, getConditionTypeLabel, getActionTypeLabel } from '@/ut
 import Button from '@/components/ui/Button';
 import FormInput from '@/components/ui/FormInput';
 import FormCheckbox from '@/components/ui/FormCheckbox';
+import Tooltip from '@/components/ui/Tooltip';
 
 // Import specialized form components
 import CountryConditionForm from './conditions/CountryConditionForm';
@@ -31,6 +32,16 @@ import BlockActionForm from './actions/BlockActionForm';
 import PreviewActionForm from './actions/PreviewActionForm';
 import LimitFlavorsActionForm from './actions/LimitFlavorsActionForm';
 import LimitDeliveryProfilesActionForm from './actions/LimitDeliveryProfilesActionForm';
+
+// Context descriptions for tooltips
+const CONTEXT_DESCRIPTIONS: Record<ContextType, string> = {
+  [ContextType.PLAY]: 'Evaluates access during media playback.',
+  [ContextType.DOWNLOAD]: 'Applied when a user attempts to download media.',
+  [ContextType.THUMBNAIL]: 'Used when requesting thumbnail images.',
+  [ContextType.METADATA]: 'Applied when accessing entry metadata.',
+  [ContextType.SERVE]: 'Applied when serving specific flavor assets.',
+  [ContextType.EXPORT]: 'Applied when exporting to remote storage.',
+};
 
 interface RuleFormModalProps {
   isOpen: boolean;
@@ -400,15 +411,22 @@ export default function RuleFormModal({
                 </p>
                 <div className="flex flex-wrap gap-3">
                   {Object.values(ContextType).map((context) => (
-                    <label key={context} className="inline-flex items-center">
-                      <input
-                        type="checkbox"
-                        checked={isContextSelected(context)}
-                        onChange={() => handleContextToggle(context)}
-                        className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
-                      />
-                      <span className="ml-2 text-sm text-gray-700">{context.toUpperCase()}</span>
-                    </label>
+                    <Tooltip
+                      key={context}
+                      content={CONTEXT_DESCRIPTIONS[context]}
+                      position="top"
+                      maxWidth="280px"
+                    >
+                      <label className="inline-flex items-center cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={isContextSelected(context)}
+                          onChange={() => handleContextToggle(context)}
+                          className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
+                        />
+                        <span className="ml-2 text-sm text-gray-700">{context.toUpperCase()}</span>
+                      </label>
+                    </Tooltip>
                   ))}
                 </div>
               </div>

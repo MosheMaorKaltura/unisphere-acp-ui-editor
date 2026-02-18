@@ -1,15 +1,24 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   useAccessControlProfiles,
   useDeleteAccessControlProfile,
+  useAddAccessControlProfile,
 } from '@/hooks/useAccessControlProfiles';
 import { AccessControlProfile, NullableBoolean } from '@/types/accessControl';
 import Button from '@/components/ui/Button';
+import { DropdownMenu, DropdownMenuItem } from '@/components/ui';
+import { ViewIcon, EditIcon, DuplicateIcon, DeleteIcon } from '@/components/icons';
+
+type SortField = 'name' | 'systemName' | 'description' | 'createdAt' | 'updatedAt';
+type SortDirection = 'asc' | 'desc';
 
 export default function ProfileListPage() {
+  const navigate = useNavigate();
   const [pageIndex, setPageIndex] = useState(1);
   const pageSize = 20;
+  const [sortField, setSortField] = useState<SortField>('updatedAt');
+  const [sortDirection, setSortDirection] = useState<SortDirection>('desc');
 
   const { data, isLoading, error } = useAccessControlProfiles(
     {},
@@ -17,6 +26,85 @@ export default function ProfileListPage() {
   );
 
   const deleteMutation = useDeleteAccessControlProfile();
+  const addMutation = useAddAccessControlProfile();
+
+  // Handle column header click for sorting
+  const handleSort = (field: SortField) => {
+    if (sortField === field) {
+      // Toggle direction if same field
+      setSortDirection(sortDirection === 'asc' ? 'desc' : 'asc');
+    } else {
+      // Set new field with default direction
+      setSortField(field);
+      setSortDirection('desc');
+    }
+  };
+
+  // Sort profiles based on selected field and direction
+  const sortedProfiles = data?.objects
+    ? [...data.objects].sort((a, b) => {
+        let aValue: any;
+        let bValue: any;
+
+        switch (sortField) {
+          case 'name':
+            aValue = (a.name || '').toLowerCase();
+            bValue = (b.name || '').toLowerCase();
+            break;
+          case 'systemName':
+            aValue = (a.systemName || '').toLowerCase();
+            bValue = (b.systemName || '').toLowerCase();
+            break;
+          case 'description':
+            aValue = (a.description || '').toLowerCase();
+            bValue = (b.description || '').toLowerCase();
+            break;
+          case 'createdAt':
+            aValue = a.createdAt || 0;
+            bValue = b.createdAt || 0;
+            break;
+          case 'updatedAt':
+            aValue = a.updatedAt || a.createdAt || 0;
+            bValue = b.updatedAt || b.createdAt || 0;
+            break;
+          default:
+            aValue = 0;
+            bValue = 0;
+        }
+
+        // Compare values
+        if (aValue < bValue) return sortDirection === 'asc' ? -1 : 1;
+        if (aValue > bValue) return sortDirection === 'asc' ? 1 : -1;
+        return 0;
+      })
+    : [];
+
+  // Sort icon component
+  const SortIcon = ({ field }: { field: SortField }) => {
+    if (sortField !== field) {
+      // Show neutral sort icon for non-active columns
+      return (
+        <svg className="inline-block ml-1 h-4 w-4 text-gray-400" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M7 16V4m0 0L3 8m4-4l4 4m6 0v12m0 0l4-4m-4 4l-4-4" />
+        </svg>
+      );
+    }
+
+    // Show active sort direction
+    if (sortDirection === 'asc') {
+      return (
+        <svg className="inline-block ml-1 h-4 w-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M5 15l7-7 7 7" />
+        </svg>
+      );
+    } else {
+      return (
+        <svg className="inline-block ml-1 h-4 w-4 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+        </svg>
+      );
+    }
+  };
 
   const handleDelete = async (profile: AccessControlProfile) => {
     if (profile.isDefault === NullableBoolean.TRUE_VALUE) {
@@ -34,6 +122,54 @@ export default function ProfileListPage() {
     } catch (error: any) {
       alert(`Error deleting profile: ${error.message}`);
     }
+  };
+
+  const handleDuplicate = async (profile: AccessControlProfile) => {
+    try {
+      // Create a copy of the profile
+      const clonedProfile: Partial<AccessControlProfile> = {
+        name: `Clone of - ${profile.name}`,
+        systemName: `${profile.systemName || profile.name.replace(/\s+/g, '_')}_${Date.now()}`,
+        description: profile.description,
+        rules: profile.rules ? JSON.parse(JSON.stringify(profile.rules)) : undefined,
+        isDefault: NullableBoolean.FALSE_VALUE,
+      };
+
+      // Create the cloned profile
+      await addMutation.mutateAsync(clonedProfile);
+
+      alert(`Profile "${profile.name}" duplicated successfully!`);
+    } catch (error: any) {
+      alert(`Error duplicating profile: ${error.message || 'Unknown error'}`);
+    }
+  };
+
+  const getDropdownItems = (profile: AccessControlProfile): DropdownMenuItem[] => {
+    return [
+      {
+        label: 'View',
+        onClick: () => navigate(`/profiles/${profile.id}`),
+        icon: <ViewIcon size={16} />,
+      },
+      {
+        label: 'Edit',
+        onClick: () => navigate(`/profiles/${profile.id}/edit`),
+        icon: <EditIcon size={16} />,
+      },
+      {
+        label: 'Duplicate',
+        onClick: () => handleDuplicate(profile),
+        icon: <DuplicateIcon size={16} />,
+        disabled: addMutation.isPending,
+      },
+      {
+        label: 'Delete',
+        onClick: () => handleDelete(profile),
+        variant: 'danger' as const,
+        disabled: profile.isDefault === NullableBoolean.TRUE_VALUE,
+        icon: <DeleteIcon size={16} />,
+      },
+    ];
   };
 
   if (error) {
@@ -80,16 +216,56 @@ export default function ProfileListPage() {
               <table className="kmc-table" style={{ minWidth: '900px' }}>
               <thead>
                 <tr>
-                  <th className="w-1/5">Name</th>
-                  <th className="w-1/6">System Name</th>
-                  <th className="w-1/4">Description</th>
-                  <th className="w-20">Status</th>
-                  <th className="w-28">Created</th>
-                  <th className="text-right w-40">Actions</th>
+                  <th className="w-1/5">
+                    <button
+                      onClick={() => handleSort('name')}
+                      className="flex items-center hover:text-tone-1 transition-colors focus:outline-none"
+                    >
+                      Name
+                      <SortIcon field="name" />
+                    </button>
+                  </th>
+                  <th className="w-1/6">
+                    <button
+                      onClick={() => handleSort('systemName')}
+                      className="flex items-center hover:text-tone-1 transition-colors focus:outline-none"
+                    >
+                      System Name
+                      <SortIcon field="systemName" />
+                    </button>
+                  </th>
+                  <th className="w-1/4">
+                    <button
+                      onClick={() => handleSort('description')}
+                      className="flex items-center hover:text-tone-1 transition-colors focus:outline-none"
+                    >
+                      Description
+                      <SortIcon field="description" />
+                    </button>
+                  </th>
+                  <th className="w-28">
+                    <button
+                      onClick={() => handleSort('createdAt')}
+                      className="flex items-center hover:text-tone-1 transition-colors focus:outline-none"
+                    >
+                      Created
+                      <SortIcon field="createdAt" />
+                    </button>
+                  </th>
+                  <th className="w-28">
+                    <button
+                      onClick={() => handleSort('updatedAt')}
+                      className="flex items-center hover:text-tone-1 transition-colors focus:outline-none"
+                    >
+                      Updated
+                      <SortIcon field="updatedAt" />
+                    </button>
+                  </th>
+                  <th className="text-right w-24">Actions</th>
                 </tr>
               </thead>
               <tbody>
-                {data.objects.length === 0 ? (
+                {sortedProfiles.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="text-center py-16">
                       <div className="text-gray-500">
@@ -99,7 +275,7 @@ export default function ProfileListPage() {
                     </td>
                   </tr>
                 ) : (
-                  data.objects.map((profile) => (
+                  sortedProfiles.map((profile) => (
                     <tr key={profile.id}>
                       <td className="w-1/5">
                         <div className="font-medium text-gray-900">
@@ -122,46 +298,21 @@ export default function ProfileListPage() {
                           {profile.description || '-'}
                         </div>
                       </td>
-                      <td className="whitespace-nowrap w-20">
-                        {profile.isDefault === NullableBoolean.TRUE_VALUE ? (
-                          <span className="inline-flex rounded-full bg-green-100 px-2.5 py-0.5 text-xs font-medium text-green-800">
-                            Default
-                          </span>
-                        ) : (
-                          <span className="inline-flex rounded-full bg-gray-100 px-2.5 py-0.5 text-xs font-medium text-gray-700">
-                            Active
-                          </span>
-                        )}
-                      </td>
                       <td className="whitespace-nowrap text-gray-600 w-28">
                         {profile.createdAt
                           ? new Date(profile.createdAt * 1000).toLocaleDateString()
                           : '-'}
                       </td>
-                      <td className="whitespace-nowrap text-right w-40">
-                        <div className="flex justify-end gap-1.5 flex-shrink-0">
-                          <Link to={`/profiles/${profile.id}`}>
-                            <Button variant="ghost" size="sm">
-                              View
-                            </Button>
-                          </Link>
-                          <Link to={`/profiles/${profile.id}/edit`}>
-                            <Button variant="ghost" size="sm">
-                              Edit
-                            </Button>
-                          </Link>
-                          <Button
-                            variant="ghost"
-                            size="sm"
-                            onClick={() => handleDelete(profile)}
-                            disabled={
-                              profile.isDefault === NullableBoolean.TRUE_VALUE ||
-                              deleteMutation.isPending
-                            }
-                            className="text-red-600 hover:text-red-700 hover:bg-red-50"
-                          >
-                            Delete
-                          </Button>
+                      <td className="whitespace-nowrap text-gray-600 w-28">
+                        {profile.updatedAt
+                          ? new Date(profile.updatedAt * 1000).toLocaleDateString()
+                          : profile.createdAt
+                          ? new Date(profile.createdAt * 1000).toLocaleDateString()
+                          : '-'}
+                      </td>
+                      <td className="whitespace-nowrap text-right w-24">
+                        <div className="flex justify-end">
+                          <DropdownMenu items={getDropdownItems(profile)} align="right" />
                         </div>
                       </td>
                     </tr>

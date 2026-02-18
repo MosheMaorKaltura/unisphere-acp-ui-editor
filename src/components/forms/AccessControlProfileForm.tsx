@@ -12,6 +12,7 @@ import FormCheckbox from '@/components/ui/FormCheckbox';
 import Button from '@/components/ui/Button';
 import RulesList from '@/components/rules/RulesList';
 import RuleFormModal from '@/components/rules/RuleFormModal';
+import { PlusIcon } from '@/components/icons';
 
 interface AccessControlProfileFormProps {
   profile?: AccessControlProfile;
@@ -246,8 +247,9 @@ export default function AccessControlProfileForm({
               </p>
             )}
           </div>
-          <Button type="button" variant="primary" onClick={handleAddRule}>
-            + Add Rule
+          <Button type="button" variant="primary" onClick={handleAddRule} className="whitespace-nowrap">
+            <PlusIcon size={20} />
+            Add Rule
           </Button>
         </div>
 

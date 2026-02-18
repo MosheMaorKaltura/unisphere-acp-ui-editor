@@ -7,18 +7,28 @@ export default {
   theme: {
     extend: {
       colors: {
-        // Kaltura KMC Color Palette
+        // Kaltura KMC Color Palette - Figma Design System
         primary: {
+          DEFAULT: '#006EFA',  // Primary/Default from Figma
+          dark: '#004CAD',     // Primary/Dark from Figma
           50: '#e3f2fd',
           100: '#bbdefb',
           200: '#90caf9',
           300: '#64b5f6',
           400: '#42a5f5',
-          500: '#2196f3',  // KMC Accent Blue
-          600: '#1e88e5',
-          700: '#1976d2',
-          800: '#1565c0',  // KMC Primary Blue (Navigation)
-          900: '#0d47a1',
+          500: '#006EFA',      // Matching Figma Primary
+          600: '#0058d4',
+          700: '#004CAD',      // Matching Figma Primary/Dark
+          800: '#003d8a',
+          900: '#002e67',
+        },
+        // KMC Tone Scale from Figma (WCAG AA Compliant)
+        tone: {
+          1: '#333333',        // Tone/Tone 1 - Dark text (12.6:1 contrast - AAA)
+          3: '#767676',        // Tone/Tone 3 - Gray text (4.54:1 contrast - AA) - Updated for accessibility
+          4: '#949494',        // Tone/Tone 4 - Borders (3.0:1 contrast - AA) - Updated for accessibility
+          7: '#F2F2F2',        // Tone/Tone 7 - Light background
+          8: '#FFFFFF',        // Tone/Tone 8 - White
         },
         gray: {
           50: '#fafafa',
@@ -34,12 +44,24 @@ export default {
         }
       },
       boxShadow: {
-        'kmc': '0 1px 3px 0 rgba(0, 0, 0, 0.08), 0 1px 2px 0 rgba(0, 0, 0, 0.04)',
-        'kmc-md': '0 4px 6px -1px rgba(0, 0, 0, 0.08), 0 2px 4px -1px rgba(0, 0, 0, 0.04)',
+        // Elevation/Low from Figma: 0px 1px 4px 0px rgba(0,0,0,0.24)
+        'kmc': '0px 1px 4px 0px rgba(0, 0, 0, 0.24)',
+        'kmc-md': '0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06)',
       },
       borderRadius: {
-        'kmc': '4px',
-      }
+        'kmc': '3px',  // Border radius from Figma
+      },
+      fontFamily: {
+        'lato': ['Lato', 'sans-serif'],  // Primary font from Figma
+      },
+      fontSize: {
+        '12': '12px',   // Button Label 1, uppercase text
+        '14': '14px',   // Form labels, button text
+        '15': '15px',   // Body text, form inputs
+        '16': '16px',   // Body 1 Highlight
+        '20': '20px',   // Headings/H2
+        '24': '24px',   // Headings/H1
+      },
     },
   },
   plugins: [],

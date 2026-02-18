@@ -1,79 +1,92 @@
+/* Import Lato font from Google Fonts - Primary font from Figma design */
+@import url('https://fonts.googleapis.com/css2?family=Lato:wght@400;700&display=swap');
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
 
 @layer base {
   body {
-    @apply antialiased bg-gray-50 text-gray-900;
-    font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+    @apply antialiased bg-tone-7 text-tone-1;
+    font-family: 'Lato', -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Helvetica Neue', Arial, sans-serif;
   }
 
+  /* Remove default input styles to allow component-level control */
   input,
   textarea,
   select {
-    @apply border-gray-300 focus:border-primary-500 focus:ring-1 focus:ring-primary-500 rounded-kmc;
+    font-family: 'Lato', sans-serif;
   }
 
-  h1, h2, h3, h4, h5, h6 {
-    @apply text-gray-900;
+  /* Headings - Figma design system */
+  h1 {
+    @apply text-tone-1 text-[24px] font-bold font-lato;
+  }
+
+  h2 {
+    @apply text-tone-1 text-[20px] font-bold font-lato;
+  }
+
+  h3, h4, h5, h6 {
+    @apply text-tone-1 font-bold font-lato;
   }
 }
 
 @layer components {
-  /* KMC Form Styles */
+  /* KMC Form Styles - Figma Design System */
   .form-label {
-    @apply block text-sm font-medium text-gray-700 mb-1.5;
+    @apply block text-[14px] font-bold font-lato text-tone-1 mb-1.5;
   }
 
   .form-input {
-    @apply block w-full rounded-kmc border-gray-300 shadow-sm focus:border-primary-500 focus:ring-1 focus:ring-primary-500 text-sm transition-colors;
+    @apply block w-full h-[34px] rounded-kmc bg-white border border-tone-4 px-2 py-2 text-[15px] font-lato text-tone-1 transition-colors duration-150 focus:outline-none focus:border-primary focus:ring-1 focus:ring-primary;
   }
 
   .form-error {
-    @apply mt-1.5 text-sm text-red-600;
+    @apply mt-1 text-[14px] font-lato text-red-500;
   }
 
   .form-help {
-    @apply mt-1 text-xs text-gray-600;
+    @apply mt-1 text-[14px] font-lato text-tone-3;
   }
 
-  /* KMC Card Styles */
+  /* KMC Card Styles - Figma Design System */
   .kmc-card {
-    @apply bg-white rounded-kmc shadow-kmc border border-gray-200;
+    @apply bg-white rounded-kmc shadow-kmc;
   }
 
   .kmc-card-header {
-    @apply px-6 py-4 border-b border-gray-200;
+    @apply px-6 py-4 border-b border-tone-4;
   }
 
   .kmc-card-body {
     @apply px-6 py-5;
   }
 
-  /* KMC Button Variants */
+  /* KMC Button Variants - Figma Design System */
   .btn-kmc-primary {
-    @apply bg-primary-500 text-white hover:bg-primary-600 active:bg-primary-700 shadow-sm rounded-kmc px-4 py-2 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-1;
+    @apply bg-primary text-white hover:bg-primary-dark active:bg-primary-700 rounded-kmc h-[34px] px-2 text-[14px] font-bold font-lato transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 inline-flex items-center justify-center gap-1;
   }
 
   .btn-kmc-secondary {
-    @apply bg-white text-gray-700 border border-gray-300 hover:bg-gray-50 active:bg-gray-100 shadow-sm rounded-kmc px-4 py-2 text-sm font-medium transition-colors focus:outline-none focus:ring-2 focus:ring-primary-500 focus:ring-offset-1;
+    @apply bg-white text-tone-1 border border-tone-4 hover:bg-gray-50 active:bg-gray-100 rounded-kmc h-[34px] px-2 text-[14px] font-bold font-lato transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-1 inline-flex items-center justify-center gap-1;
   }
 
-  /* KMC Table Styles */
+  /* KMC Table Styles - Figma Design System */
   .kmc-table {
-    @apply min-w-full divide-y divide-gray-200 border border-gray-200 rounded-kmc;
+    @apply min-w-full bg-white rounded-kmc shadow-kmc;
   }
 
   .kmc-table thead {
-    @apply bg-gray-50;
+    @apply bg-tone-7 border-b border-tone-4;
   }
 
   .kmc-table th {
-    @apply px-4 py-3 text-left text-xs font-medium text-gray-600 uppercase tracking-wider;
+    @apply px-4 py-3 text-left text-[12px] font-bold font-lato text-tone-1 uppercase tracking-wide;
   }
 
   .kmc-table td {
-    @apply px-4 py-3 text-sm text-gray-900 border-t border-gray-200;
+    @apply px-4 py-3 text-[15px] font-lato text-tone-1 border-t border-tone-4;
   }
 
   .kmc-table tbody tr:hover {
