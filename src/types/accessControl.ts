@@ -70,6 +70,8 @@ export enum ConditionType {
   DELIVERY_PROFILE = 'deliveryProfile',
   ACTIVE_EDGE = 'activeEdge',
   SCHEDULED = 'scheduled',
+  ANONYMOUS_IP = 'anonymousIp',
+  HTTP_HEADER = 'httpHeader',
 }
 
 export interface RuleCondition {
@@ -116,6 +118,18 @@ export interface ScheduledCondition extends RuleCondition {
   type: ConditionType.SCHEDULED;
   fromDate?: number; // Unix timestamp
   toDate?: number; // Unix timestamp
+}
+
+export interface AnonymousIpCondition extends RuleCondition {
+  type: ConditionType.ANONYMOUS_IP;
+  geoCoderType?: string; // 'KALTURA' or 'MAXMIND'
+}
+
+export interface HttpHeaderCondition extends RuleCondition {
+  type: ConditionType.HTTP_HEADER;
+  headerName?: string; // The HTTP header name to check
+  valueRegex?: string; // Regex pattern to match against the header value
+  matchType?: string; // 'match' or 'not_match'
 }
 
 // Action Types

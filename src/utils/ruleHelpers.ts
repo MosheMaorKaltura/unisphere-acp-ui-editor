@@ -50,17 +50,17 @@ const CONDITION_TYPE_MAP: Record<string | number, string> = {
   15: 'User Role',
   16: 'Geo Distance',
   17: 'Or Condition',
-  18: 'Hash',
+  18: 'HTTP Header',
   19: 'Delivery Profile',
   20: 'Active Edge Validate',
   21: 'Anonymous IP',
-  22: 'Session Type',
-  23: 'Entry Scheduled',
   'authenticated': 'Authenticated',
   'country': 'Country',
   'ipAddress': 'IP Address',
   'site': 'Site',
   'userAgent': 'User Agent',
+  'anonymousIp': 'Anonymous IP',
+  'httpHeader': 'HTTP Header',
   'scheduled': 'Scheduled',
 };
 
@@ -222,7 +222,9 @@ export function getConditionTypeLabel(type: ConditionType | string | number, obj
     const objectTypeLabels: Record<string, string> = {
       'KalturaAuthenticatedCondition': 'Session/Authentication',
       'KalturaCountryCondition': 'Country',
+      'KalturaHttpHeaderCondition': 'HTTP Header',
       'KalturaIpAddressCondition': 'IP Address',
+      'KalturaAnonymousIPCondition': 'Anonymous IP',
       'KalturaSiteCondition': 'Site/Domain',
       'KalturaUserAgentCondition': 'User Agent',
       'KalturaScheduledCondition': 'Scheduled',
@@ -252,8 +254,10 @@ export function getConditionTypeLabel(type: ConditionType | string | number, obj
   // Try enum mapping
   const labels: Record<string, string> = {
     [ConditionType.AUTHENTICATED]: 'Session/Authentication',
+    [ConditionType.HTTP_HEADER]: 'HTTP Header',
     [ConditionType.COUNTRY]: 'Country',
     [ConditionType.IP_ADDRESS]: 'IP Address',
+    [ConditionType.ANONYMOUS_IP]: 'Anonymous IP',
     [ConditionType.SITE]: 'Site/Domain',
     [ConditionType.USER_AGENT]: 'User Agent',
     [ConditionType.FIELD_MATCH]: 'Field Match',
@@ -374,6 +378,64 @@ export function getConditionSummary(condition: RuleCondition): string {
     }
 
     return parts.length > 0 ? parts.join(' • ') : 'Country restriction';
+  }
+
+  // IP Address condition
+  // Anonymous IP condition (must check before IP Address since both contain 'ip')
+  if (readableType.includes('anonymous') || objectType === 'KalturaAnonymousIPCondition') {
+    const anonCondition = condition as any;
+    const parts: string[] = [];
+
+    // Parse geoCoderType (numeric or string)
+    if (anonCondition.geoCoderType != null) {
+      const geoCoderMap: Record<string | number, string> = {
+        1: 'Kaltura',
+        2: 'MaxMind',
+        'KALTURA': 'Kaltura',
+        'MAXMIND': 'MaxMind',
+      };
+      const geoCoderLabel = geoCoderMap[anonCondition.geoCoderType] || String(anonCondition.geoCoderType);
+      parts.push(`Detection: ${geoCoderLabel}`);
+    }
+
+    if (anonCondition.not) {
+      parts.push('Inverted (non-anonymous IPs)');
+    }
+  // HTTP Header condition
+  if (readableType.includes('http') || readableType.includes('header') || objectType === 'KalturaHttpHeaderCondition') {
+    const headerCondition = condition as any;
+    const parts: string[] = [];
+
+    if (headerCondition.headerName) {
+      parts.push(`Header: ${headerCondition.headerName}`);
+    }
+
+    if (headerCondition.valueRegex) {
+      const patternPreview = headerCondition.valueRegex.substring(0, 30);
+      parts.push(`Pattern: ${patternPreview}${headerCondition.valueRegex.length > 30 ? '...' : ''}`);
+    }
+
+    // Parse matchType
+    if (headerCondition.matchType != null) {
+      const matchTypeMap: Record<string | number, string> = {
+        1: 'Must match',
+        2: 'Must not match',
+        'match': 'Must match',
+        'not_match': 'Must not match',
+      };
+      const matchLabel = matchTypeMap[headerCondition.matchType] || String(headerCondition.matchType);
+      parts.push(`Mode: ${matchLabel}`);
+    }
+
+    if (headerCondition.not) {
+      parts.push('Inverted');
+    }
+
+    return parts.length > 0 ? parts.join(' • ') : 'HTTP header restriction';
+  }
+
+
+    return parts.length > 0 ? `Anonymous IP detection • ${parts.join(' • ')}` : 'Anonymous IP detection (VPN/Proxy/Tor)';
   }
 
   // IP Address condition

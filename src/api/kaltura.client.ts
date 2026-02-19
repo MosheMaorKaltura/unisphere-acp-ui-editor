@@ -92,6 +92,17 @@ class KalturaClient {
     return this.ks;
   }
 
+  // Helper to check for API errors in response
+  private checkApiError(data: any) {
+    // Check if response contains a Kaltura API error
+    if (data && typeof data === 'object' && data.objectType === 'KalturaAPIException') {
+      const errorMessage = data.message || 'Unknown API error';
+      const errorCode = data.code || 'UNKNOWN_ERROR';
+      throw new Error(`${errorCode}: ${errorMessage}`);
+    }
+    return data;
+  }
+
   // Helper to build API request
   private buildRequest(_service: string, _action: string, params: any = {}) {
     if (!this.ks) {
@@ -122,7 +133,7 @@ class KalturaClient {
       params
     );
 
-    return response.data;
+    return this.checkApiError(response.data);
   }
 
   async getProfile(id: number): Promise<AccessControlProfile> {
@@ -133,7 +144,7 @@ class KalturaClient {
       params
     );
 
-    return response.data;
+    return this.checkApiError(response.data);
   }
 
   async addProfile(profile: Partial<AccessControlProfile>): Promise<AccessControlProfile> {
@@ -146,7 +157,7 @@ class KalturaClient {
       params
     );
 
-    return response.data;
+    return this.checkApiError(response.data);
   }
 
   async updateProfile(
@@ -169,13 +180,15 @@ class KalturaClient {
 
     console.log('API response:', response.data);
 
-    return response.data;
+    return this.checkApiError(response.data);
   }
 
   async deleteProfile(id: number): Promise<void> {
     const params = this.buildRequest('accesscontrolprofile', 'delete', { id });
 
-    await this.client.post('/api_v3/service/accesscontrolprofile/action/delete', params);
+    const response = await this.client.post('/api_v3/service/accesscontrolprofile/action/delete', params);
+    
+    this.checkApiError(response.data);
   }
 
   // Check system name uniqueness

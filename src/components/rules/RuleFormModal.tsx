@@ -11,10 +11,14 @@ import {
   SiteCondition,
   UserAgentCondition,
   AuthenticatedCondition,
+  AnonymousIpCondition,
+  HttpHeaderCondition,
   BlockAction,
   PreviewAction,
   LimitFlavorsAction,
   LimitDeliveryProfilesAction,
+  ModifyRequestHostRegexAction,
+  ServeFromRemoteServerAction,
 } from '@/types/accessControl';
 import { createEmptyRule, getConditionTypeLabel, getActionTypeLabel } from '@/utils/ruleHelpers';
 import Button from '@/components/ui/Button';
@@ -28,10 +32,14 @@ import IpAddressConditionForm from './conditions/IpAddressConditionForm';
 import SiteConditionForm from './conditions/SiteConditionForm';
 import UserAgentConditionForm from './conditions/UserAgentConditionForm';
 import AuthenticatedConditionForm from './conditions/AuthenticatedConditionForm';
+import AnonymousIpConditionForm from './conditions/AnonymousIpConditionForm';
+import HttpHeaderConditionForm from './conditions/HttpHeaderConditionForm';
 import BlockActionForm from './actions/BlockActionForm';
 import PreviewActionForm from './actions/PreviewActionForm';
 import LimitFlavorsActionForm from './actions/LimitFlavorsActionForm';
 import LimitDeliveryProfilesActionForm from './actions/LimitDeliveryProfilesActionForm';
+import ServeFromRemoteServerActionForm from './actions/ServeFromRemoteServerActionForm';
+import RequestHostRegexActionForm from './actions/RequestHostRegexActionForm';
 
 // Context descriptions for tooltips
 const CONTEXT_DESCRIPTIONS: Record<ContextType, string> = {
@@ -53,12 +61,14 @@ interface RuleFormModalProps {
 
 // Ensure rule has all required objectType fields and convert API format to form format
 function ensureObjectTypes(rule: Rule): Rule {
-  const conditionTypeMap: Record<number, string> = {
+const conditionTypeMap: Record<number, string> = {
     6: 'KalturaAuthenticatedCondition',
     7: 'KalturaCountryCondition',
     8: 'KalturaIpAddressCondition',
     9: 'KalturaSiteCondition',
     10: 'KalturaUserAgentCondition',
+    18: 'KalturaHttpHeaderCondition',
+    21: 'KalturaAnonymousIPCondition',
     23: 'KalturaScheduledCondition',
   };
 
@@ -86,22 +96,61 @@ function ensureObjectTypes(rule: Rule): Rule {
         const values = (c as any).values.map((v: any) => v.value || v).filter(Boolean);
         const valuesStr = values.join(', ');
 
+        // Use objectType to identify condition type (more reliable than numeric type)
+        const objType = transformed.objectType;
+        
         // Country condition
-        if (c.type === 7 || c.type === 'country') {
+        if (objType === 'KalturaCountryCondition' || c.type === 7 || c.type === 'country') {
           transformed.countries = valuesStr;
         }
         // IP Address condition
-        else if (c.type === 8 || c.type === 'ipAddress') {
+        else if (objType === 'KalturaIpAddressCondition' || c.type === 8 || c.type === 'ipAddress') {
           transformed.ranges = valuesStr;
         }
         // Site condition
-        else if (c.type === 9 || c.type === 'site') {
+        else if (objType === 'KalturaSiteCondition' || c.type === 9 || c.type === 'site') {
           transformed.domains = valuesStr;
         }
         // User Agent condition
-        else if (c.type === 10 || c.type === 'userAgent') {
+        else if (objType === 'KalturaUserAgentCondition' || c.type === 10 || c.type === 'userAgent') {
           transformed.userAgentRegexList = valuesStr;
         }
+      }
+
+      // Also check if the properties already exist (not in values array format)
+      // This handles cases where data is already in the correct format
+      if (!transformed.countries && (c as any).countries) {
+        transformed.countries = (c as any).countries;
+      }
+      if (!transformed.ranges && (c as any).ranges) {
+        transformed.ranges = (c as any).ranges;
+      }
+      if (!transformed.domains && (c as any).domains) {
+        transformed.domains = (c as any).domains;
+      }
+      if (!transformed.userAgentRegexList && (c as any).userAgentRegexList) {
+        transformed.userAgentRegexList = (c as any).userAgentRegexList;
+      }
+      
+      // HTTP Header condition fields
+      if ((c as any).headerName) {
+        transformed.headerName = (c as any).headerName;
+      }
+      if ((c as any).valueRegex) {
+        transformed.valueRegex = (c as any).valueRegex;
+      }
+      
+      // IP Address condition fields
+      if ((c as any).httpHeader) {
+        transformed.httpHeader = (c as any).httpHeader;
+      }
+      if ((c as any).acceptInternalIps !== undefined) {
+        transformed.acceptInternalIps = (c as any).acceptInternalIps;
+      }
+      
+      // Authenticated condition fields
+      if ((c as any).privileges) {
+        transformed.privileges = (c as any).privileges;
       }
 
       // Convert numeric matchType to string for form
@@ -183,6 +232,8 @@ export default function RuleFormModal({
       [ConditionType.IP_ADDRESS]: { objectType: 'KalturaIpAddressCondition', numericType: 8 },
       [ConditionType.SITE]: { objectType: 'KalturaSiteCondition', numericType: 9 },
       [ConditionType.USER_AGENT]: { objectType: 'KalturaUserAgentCondition', numericType: 10 },
+      [ConditionType.HTTP_HEADER]: { objectType: 'KalturaHttpHeaderCondition', numericType: 18 },
+      [ConditionType.ANONYMOUS_IP]: { objectType: 'KalturaAnonymousIPCondition', numericType: 21 },
       [ConditionType.SCHEDULED]: { objectType: 'KalturaScheduledCondition', numericType: 23 },
     };
 
@@ -248,13 +299,15 @@ export default function RuleFormModal({
     [ContextType.SERVE]: 6,
   };
 
-  // Map condition types for comparison
+// Map condition types for comparison
   const conditionTypeValues: Record<string, number> = {
     [ConditionType.AUTHENTICATED]: 6,
     [ConditionType.COUNTRY]: 7,
     [ConditionType.IP_ADDRESS]: 8,
     [ConditionType.SITE]: 9,
     [ConditionType.USER_AGENT]: 10,
+    [ConditionType.HTTP_HEADER]: 18,
+    [ConditionType.ANONYMOUS_IP]: 21,
     [ConditionType.SCHEDULED]: 23,
   };
 
@@ -269,7 +322,7 @@ export default function RuleFormModal({
     [ActionType.DRM_POLICY]: 7,
   };
 
-  // Helper to check if condition matches a type
+// Helper to check if condition matches a type
   const isConditionType = (condition: RuleCondition, expectedType: ConditionType): boolean => {
     // Prioritize objectType for matching
     const objectTypeMap: Record<string, string> = {
@@ -278,7 +331,9 @@ export default function RuleFormModal({
       [ConditionType.IP_ADDRESS]: 'KalturaIpAddressCondition',
       [ConditionType.SITE]: 'KalturaSiteCondition',
       [ConditionType.USER_AGENT]: 'KalturaUserAgentCondition',
+      [ConditionType.ANONYMOUS_IP]: 'KalturaAnonymousIPCondition',
       [ConditionType.SCHEDULED]: 'KalturaScheduledCondition',
+      [ConditionType.HTTP_HEADER]: 'KalturaHttpHeaderCondition',
     };
 
     const expectedObjectType = objectTypeMap[expectedType];
@@ -448,8 +503,10 @@ export default function RuleFormModal({
                     <option value="">+ Add Condition</option>
                     <option value={ConditionType.COUNTRY}>Country</option>
                     <option value={ConditionType.IP_ADDRESS}>IP Address</option>
+                    <option value={ConditionType.ANONYMOUS_IP}>Anonymous IP</option>
                     <option value={ConditionType.SITE}>Site/Domain</option>
                     <option value={ConditionType.USER_AGENT}>User Agent</option>
+                    <option value={ConditionType.HTTP_HEADER}>HTTP Header</option>
                     <option value={ConditionType.SCHEDULED}>Scheduled</option>
                     <option value={ConditionType.AUTHENTICATED}>Session/Authentication</option>
                   </select>
@@ -493,6 +550,12 @@ export default function RuleFormModal({
                               onChange={handleConditionChange}
                             />
                           )}
+                          {isConditionType(condition, ConditionType.ANONYMOUS_IP) && (
+                            <AnonymousIpConditionForm
+                              condition={condition as AnonymousIpCondition}
+                              onChange={handleConditionChange}
+                            />
+                          )}
                           {isConditionType(condition, ConditionType.SITE) && (
                             <SiteConditionForm
                               condition={condition as SiteCondition}
@@ -502,6 +565,12 @@ export default function RuleFormModal({
                           {isConditionType(condition, ConditionType.USER_AGENT) && (
                             <UserAgentConditionForm
                               condition={condition as UserAgentCondition}
+                              onChange={handleConditionChange}
+                            />
+                          )}
+                          {isConditionType(condition, ConditionType.HTTP_HEADER) && (
+                            <HttpHeaderConditionForm
+                              condition={condition as HttpHeaderCondition}
                               onChange={handleConditionChange}
                             />
                           )}
@@ -604,9 +673,19 @@ export default function RuleFormModal({
                               onChange={handleActionChange}
                             />
                           )}
-                          {(isActionType(action, ActionType.SERVE_FROM_REMOTE_SERVER) ||
-                            isActionType(action, ActionType.REQUEST_HOST_REGEX) ||
-                            isActionType(action, ActionType.DRM_POLICY)) && (
+                          {isActionType(action, ActionType.REQUEST_HOST_REGEX) && (
+                            <RequestHostRegexActionForm
+                              action={action as ModifyRequestHostRegexAction}
+                              onChange={handleActionChange}
+                            />
+                          )}
+                          {isActionType(action, ActionType.SERVE_FROM_REMOTE_SERVER) && (
+                            <ServeFromRemoteServerActionForm
+                              action={action as ServeFromRemoteServerAction}
+                              onChange={handleActionChange}
+                            />
+                          )}
+                          {isActionType(action, ActionType.DRM_POLICY) && (
                             <div className="text-sm text-gray-600 bg-yellow-50 p-3 rounded border border-yellow-200">
                               This action type form will be available soon. Please use the API directly for now.
                             </div>

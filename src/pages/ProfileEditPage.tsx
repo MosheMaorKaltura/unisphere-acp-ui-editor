@@ -41,13 +41,31 @@ export default function ProfileEditPage() {
     } catch (error: any) {
       console.error('Error updating profile:', error);
 
-      if (error.response?.data?.message) {
-        alert(`Error: ${error.response.data.message}`);
-      } else if (error.message.includes('SYSTEM_NAME_ALREADY_EXISTS')) {
-        alert('A profile with this system name already exists. Please use a different system name.');
-      } else {
-        alert(`Failed to update profile: ${error.message}`);
+      // Extract error message from various possible error formats
+      let errorMessage = 'Failed to update profile';
+      
+      if (error.message) {
+        // Error thrown by our checkApiError function (format: "CODE: message")
+        errorMessage = error.message;
+        
+        // Make the error message more user-friendly
+        if (error.message.includes('PROPERTY_VALIDATION_CANNOT_BE_NULL')) {
+          const propMatch = error.message.match(/property "([^"]+)" cannot be null/i);
+          const propName = propMatch ? propMatch[1].split('::')[1] : 'field';
+          errorMessage = `Validation Error: The ${propName} field is required and cannot be empty.`;
+        } else if (error.message.includes('SYSTEM_NAME_ALREADY_EXISTS')) {
+          errorMessage = 'A profile with this system name already exists. Please use a different system name.';
+        } else if (error.message.includes('INVALID_ENUM_VALUE')) {
+          const enumMatch = error.message.match(/Invalid enumeration value "([^"]+)"/i);
+          errorMessage = enumMatch 
+            ? `Invalid value "${enumMatch[1]}" provided. Please check your input and try again.`
+            : 'Invalid value provided. Please check your input and try again.';
+        }
+      } else if (error.response?.data?.message) {
+        errorMessage = error.response.data.message;
       }
+
+      alert(`Error: ${errorMessage}`);
     }
   };
 
