@@ -59,6 +59,7 @@ const CONDITION_TYPE_MAP: Record<string | number, string> = {
   'ipAddress': 'IP Address',
   'site': 'Site',
   'userAgent': 'User Agent',
+  'userRole': 'User Role',
   'anonymousIp': 'Anonymous IP',
   'httpHeader': 'HTTP Header',
   'scheduled': 'Scheduled',
@@ -579,6 +580,15 @@ export function getConditionSummary(condition: RuleCondition): string {
       }
     }
     return 'Valid session required';
+  }
+
+  // User Role condition
+  if (readableType.includes('role') || objectType === 'KalturaUserRoleCondition') {
+    const roleCondition = condition as any;
+    if (roleCondition.roleIds) {
+      return `User must have role(s): ${roleCondition.roleIds}`;
+    }
+    return 'User role restriction';
   }
 
   // Generic fallback - show all non-type properties

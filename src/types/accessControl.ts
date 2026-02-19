@@ -132,6 +132,11 @@ export interface HttpHeaderCondition extends RuleCondition {
   matchType?: string; // 'match' or 'not_match'
 }
 
+export interface UserRoleCondition extends RuleCondition {
+  type: ConditionType.USER_ROLE;
+  roleIds?: string; // Comma-separated role IDs
+}
+
 // Action Types
 export enum ActionType {
   BLOCK = 'block',

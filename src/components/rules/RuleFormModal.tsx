@@ -13,6 +13,7 @@ import {
   AuthenticatedCondition,
   AnonymousIpCondition,
   HttpHeaderCondition,
+  UserRoleCondition,
   BlockAction,
   PreviewAction,
   LimitFlavorsAction,
@@ -33,6 +34,7 @@ import SiteConditionForm from './conditions/SiteConditionForm';
 import UserAgentConditionForm from './conditions/UserAgentConditionForm';
 import AuthenticatedConditionForm from './conditions/AuthenticatedConditionForm';
 import AnonymousIpConditionForm from './conditions/AnonymousIpConditionForm';
+import UserRoleConditionForm from './conditions/UserRoleConditionForm';
 import HttpHeaderConditionForm from './conditions/HttpHeaderConditionForm';
 import BlockActionForm from './actions/BlockActionForm';
 import PreviewActionForm from './actions/PreviewActionForm';
@@ -67,6 +69,7 @@ const conditionTypeMap: Record<number, string> = {
     8: 'KalturaIpAddressCondition',
     9: 'KalturaSiteCondition',
     10: 'KalturaUserAgentCondition',
+    15: 'KalturaUserRoleCondition',
     18: 'KalturaHttpHeaderCondition',
     21: 'KalturaAnonymousIPCondition',
     23: 'KalturaScheduledCondition',
@@ -152,6 +155,11 @@ const conditionTypeMap: Record<number, string> = {
       if ((c as any).privileges) {
         transformed.privileges = (c as any).privileges;
       }
+      
+      // User Role condition fields
+      if ((c as any).roleIds) {
+        transformed.roleIds = (c as any).roleIds;
+      }
 
       // Convert numeric matchType to string for form
       if (transformed.matchType != null) {
@@ -232,6 +240,7 @@ export default function RuleFormModal({
       [ConditionType.IP_ADDRESS]: { objectType: 'KalturaIpAddressCondition', numericType: 8 },
       [ConditionType.SITE]: { objectType: 'KalturaSiteCondition', numericType: 9 },
       [ConditionType.USER_AGENT]: { objectType: 'KalturaUserAgentCondition', numericType: 10 },
+      [ConditionType.USER_ROLE]: { objectType: 'KalturaUserRoleCondition', numericType: 15 },
       [ConditionType.HTTP_HEADER]: { objectType: 'KalturaHttpHeaderCondition', numericType: 18 },
       [ConditionType.ANONYMOUS_IP]: { objectType: 'KalturaAnonymousIPCondition', numericType: 21 },
       [ConditionType.SCHEDULED]: { objectType: 'KalturaScheduledCondition', numericType: 23 },
@@ -306,6 +315,7 @@ export default function RuleFormModal({
     [ConditionType.IP_ADDRESS]: 8,
     [ConditionType.SITE]: 9,
     [ConditionType.USER_AGENT]: 10,
+    [ConditionType.USER_ROLE]: 15,
     [ConditionType.HTTP_HEADER]: 18,
     [ConditionType.ANONYMOUS_IP]: 21,
     [ConditionType.SCHEDULED]: 23,
@@ -331,6 +341,7 @@ export default function RuleFormModal({
       [ConditionType.IP_ADDRESS]: 'KalturaIpAddressCondition',
       [ConditionType.SITE]: 'KalturaSiteCondition',
       [ConditionType.USER_AGENT]: 'KalturaUserAgentCondition',
+      [ConditionType.USER_ROLE]: 'KalturaUserRoleCondition',
       [ConditionType.ANONYMOUS_IP]: 'KalturaAnonymousIPCondition',
       [ConditionType.SCHEDULED]: 'KalturaScheduledCondition',
       [ConditionType.HTTP_HEADER]: 'KalturaHttpHeaderCondition',
@@ -506,6 +517,7 @@ export default function RuleFormModal({
                     <option value={ConditionType.ANONYMOUS_IP}>Anonymous IP</option>
                     <option value={ConditionType.SITE}>Site/Domain</option>
                     <option value={ConditionType.USER_AGENT}>User Agent</option>
+                    <option value={ConditionType.USER_ROLE}>User Role</option>
                     <option value={ConditionType.HTTP_HEADER}>HTTP Header</option>
                     <option value={ConditionType.SCHEDULED}>Scheduled</option>
                     <option value={ConditionType.AUTHENTICATED}>Session/Authentication</option>
@@ -571,6 +583,12 @@ export default function RuleFormModal({
                           {isConditionType(condition, ConditionType.HTTP_HEADER) && (
                             <HttpHeaderConditionForm
                               condition={condition as HttpHeaderCondition}
+                              onChange={handleConditionChange}
+                            />
+                          )}
+                          {isConditionType(condition, ConditionType.USER_ROLE) && (
+                            <UserRoleConditionForm
+                              condition={condition as UserRoleCondition}
                               onChange={handleConditionChange}
                             />
                           )}
