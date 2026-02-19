@@ -1,3 +1,4 @@
+import { useState, useEffect, useRef } from 'react';
 import { AuthenticatedCondition } from '@/types/accessControl';
 import FormTextarea from '@/components/ui/FormTextarea';
 import FormCheckbox from '@/components/ui/FormCheckbox';
@@ -22,13 +23,33 @@ export default function AuthenticatedConditionForm({
     return String(p);
   }).filter(Boolean) || [];
 
-  const privilegesStr = privilegesArray.join(',');
+  // Use local state to preserve the raw string including commas during typing
+  const [privilegesText, setPrivilegesText] = useState(() => privilegesArray.join(', '));
+
+  // Track if this is the initial render to properly initialize from props
+  const isInitialMount = useRef(true);
+  const prevConditionRef = useRef(condition);
+
+  // Update local state when condition changes from external source (different condition object)
+  useEffect(() => {
+    // On initial mount or when editing a different condition, update from props
+    if (isInitialMount.current || prevConditionRef.current !== condition) {
+      isInitialMount.current = false;
+      prevConditionRef.current = condition;
+      setPrivilegesText(privilegesArray.join(', '));
+    }
+  }, [condition]); // Using condition object reference to detect when editing a different rule
 
   const handlePrivilegesChange = (value: string) => {
+    // Update local state immediately to preserve commas and user's typing
+    setPrivilegesText(value);
+
+    // Parse and update the condition data model
     const privileges = value
       .split(',')
       .map((p) => p.trim())
       .filter((p) => p.length > 0);
+
     onChange({ ...condition, privileges });
   };
 
@@ -42,9 +63,9 @@ export default function AuthenticatedConditionForm({
 
       <FormTextarea
         label="Required Privileges"
-        value={privilegesStr}
+        value={privilegesText}
         onChange={(e) => handlePrivilegesChange(e.target.value)}
-        placeholder="sview:*,download:*"
+        placeholder="sview:*, download:*"
         rows={3}
         helpText="Enter comma-separated privileges required in the KS (e.g., sview:*, download:*, edit:*)"
       />

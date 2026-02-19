@@ -55,21 +55,70 @@ export default function AccessControlProfileForm({
   useEffect(() => {
     if (profile) {
       const profileRules = profile.rules || [];
-      setRules(profileRules);
+
+      // Important: Normalize the contexts in rules when loading from API
+      // The API may return contexts with type as numeric strings (e.g., "1" instead of 1)
+      // We convert them to actual numbers for consistent comparison
+      const normalizedRules = profileRules.map(rule => {
+        if (!rule.contexts || rule.contexts.length === 0) {
+          return rule;
+        }
+
+        // Normalize contexts to always be objects with objectType and numeric type fields
+        const normalizedContexts = rule.contexts.map(ctx => {
+          // If already an object with type field, normalize it
+          if (ctx && typeof ctx === 'object' && 'type' in ctx) {
+            const ctxType = (ctx as any).type;
+
+            // Convert numeric strings to numbers (e.g., "1" -> 1)
+            let normalizedType: string | number = ctxType;
+            if (typeof ctxType === 'string') {
+              const parsed = parseInt(ctxType, 10);
+              if (!isNaN(parsed)) {
+                normalizedType = parsed;
+              }
+            }
+
+            return {
+              objectType: (ctx as any).objectType || 'KalturaContextTypeHolder',
+              type: normalizedType
+            };
+          }
+
+          // If it's a primitive (string or number), wrap it
+          let normalizedType: string | number = ctx as any;
+          if (typeof ctx === 'string') {
+            const parsed = parseInt(ctx, 10);
+            if (!isNaN(parsed)) {
+              normalizedType = parsed;
+            }
+          }
+
+          return {
+            objectType: 'KalturaContextTypeHolder',
+            type: normalizedType
+          };
+        });
+
+        return {
+          ...rule,
+          contexts: normalizedContexts
+        };
+      });
+
+      setRules(normalizedRules);
       reset({
         name: profile.name,
         systemName: profile.systemName || '',
         description: profile.description || '',
         isDefault: profile.isDefault === NullableBoolean.TRUE_VALUE,
-        rules: profileRules,
+        rules: normalizedRules,
       });
     }
   }, [profile, reset]);
 
   // Update form rules when rules state changes
   useEffect(() => {
-    console.log('Rules state changed, updating form with:', rules);
-    console.log('Current form isDirty before setValue:', isDirty);
     setValue('rules', rules, {
       shouldDirty: true,
       shouldTouch: true,
@@ -103,12 +152,10 @@ export default function AccessControlProfileForm({
       // Edit existing rule
       const newRules = [...rules];
       newRules[editingRuleIndex] = rule;
-      console.log('Updating rule at index', editingRuleIndex, 'New rules:', newRules);
       setRules(newRules);
     } else {
       // Add new rule
       const newRules = [...rules, rule];
-      console.log('Adding new rule. New rules array:', newRules);
       setRules(newRules);
     }
     setIsRuleModalOpen(false);

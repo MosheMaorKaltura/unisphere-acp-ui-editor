@@ -725,9 +725,10 @@ export function transformRuleForApi(rule: Rule): Rule {
     ...rule,
     conditions: rule.conditions?.map((condition) => {
       const transformed = { ...condition };
+      const objType = condition.objectType;
 
       // Country condition: convert countries string to values array
-      if ((condition.type === 7 || condition.type === 'country') && (condition as any).countries) {
+      if ((objType === 'KalturaCountryCondition' || condition.type === 7 || condition.type === 'country') && (condition as any).countries) {
         const countries = (condition as any).countries;
         const codes = countries.split(',').map((c: string) => c.trim()).filter(Boolean);
         transformed.values = codes.map((code: string) => ({
@@ -738,7 +739,7 @@ export function transformRuleForApi(rule: Rule): Rule {
       }
 
       // IP Address condition: convert ranges string to values array
-      if ((condition.type === 8 || condition.type === 'ipAddress') && (condition as any).ranges) {
+      if ((objType === 'KalturaIpAddressCondition' || condition.type === 8 || condition.type === 'ipAddress') && (condition as any).ranges) {
         const ranges = (condition as any).ranges;
         const rangeList = ranges.split(/[,\n]/).map((r: string) => r.trim()).filter(Boolean);
         transformed.values = rangeList.map((range: string) => ({
@@ -749,7 +750,7 @@ export function transformRuleForApi(rule: Rule): Rule {
       }
 
       // Site condition: convert domains string to values array
-      if ((condition.type === 9 || condition.type === 'site') && (condition as any).domains) {
+      if ((objType === 'KalturaSiteCondition' || condition.type === 9 || condition.type === 'site') && (condition as any).domains) {
         const domains = (condition as any).domains;
         const domainList = domains.split(/[,\n]/).map((d: string) => d.trim()).filter(Boolean);
         transformed.values = domainList.map((domain: string) => ({
@@ -760,7 +761,7 @@ export function transformRuleForApi(rule: Rule): Rule {
       }
 
       // User Agent condition: convert regex list string to values array
-      if ((condition.type === 10 || condition.type === 'userAgent') && (condition as any).userAgentRegexList) {
+      if ((objType === 'KalturaUserAgentCondition' || condition.type === 10 || condition.type === 'userAgent') && (condition as any).userAgentRegexList) {
         const patterns = (condition as any).userAgentRegexList;
         const patternList = patterns.split(/[,\n]/).map((p: string) => p.trim()).filter(Boolean);
         transformed.values = patternList.map((pattern: string) => ({
@@ -771,17 +772,27 @@ export function transformRuleForApi(rule: Rule): Rule {
       }
 
       // Authenticated condition: convert privileges array to KalturaStringValue objects
-      if ((condition.type === 6 || condition.type === 'authenticated') && (condition as any).privileges) {
+      if ((objType === 'KalturaAuthenticatedCondition' || condition.type === 6 || condition.type === 'authenticated') && (condition as any).privileges) {
         const privileges = (condition as any).privileges;
-        // Check if already in correct format
-        const needsConversion = privileges.some((p: any) => typeof p === 'string');
-        if (needsConversion) {
+        
+        // Always convert to ensure proper format
+        if (Array.isArray(privileges)) {
           transformed.privileges = privileges
-            .filter((p: any) => typeof p === 'string' && p.length > 0)
-            .map((privilege: string) => ({
-              objectType: 'KalturaStringValue',
-              value: privilege,
-            }));
+            .map((p: any) => {
+              // If already a KalturaStringValue object, return as-is
+              if (typeof p === 'object' && p.objectType === 'KalturaStringValue' && p.value) {
+                return p;
+              }
+              // If string, convert to KalturaStringValue
+              if (typeof p === 'string' && p.length > 0) {
+                return {
+                  objectType: 'KalturaStringValue',
+                  value: p,
+                };
+              }
+              return null;
+            })
+            .filter(Boolean); // Remove nulls
         }
       }
 

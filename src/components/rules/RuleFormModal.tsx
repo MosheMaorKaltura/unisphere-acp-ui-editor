@@ -189,11 +189,21 @@ const conditionTypeMap: Record<number, string> = {
       ...a,
       objectType: a.objectType || actionTypeMap[a.type as number] || 'KalturaRuleAction',
     })),
-    contexts: rule.contexts?.map(ctx => {
-      if (typeof ctx === 'object' && 'type' in ctx) {
-        return { ...ctx, objectType: ctx.objectType || 'KalturaContextTypeHolder' };
+    contexts: rule.contexts?.filter(ctx => ctx != null).map(ctx => {
+      // If context is an object with type field, preserve it
+      if (typeof ctx === 'object' && Object.prototype.hasOwnProperty.call(ctx, 'type')) {
+        return {
+          ...ctx,
+          objectType: ctx.objectType || 'KalturaContextTypeHolder',
+          type: (ctx as any).type // Ensure type is preserved
+        };
       }
-      return { objectType: 'KalturaContextTypeHolder', type: ctx };
+
+      // If context is a string or number, wrap it in an object
+      return {
+        objectType: 'KalturaContextTypeHolder',
+        type: ctx
+      };
     }),
   };
 }
@@ -205,17 +215,40 @@ export default function RuleFormModal({
   initialRule,
   title = 'Add Rule',
 }: RuleFormModalProps) {
-  const [rule, setRule] = useState<Rule>(initialRule ? ensureObjectTypes(initialRule) : createEmptyRule());
+  // State for the rule being edited
+  const [rule, setRule] = useState<Rule>(createEmptyRule());
+  const [isInitialized, setIsInitialized] = useState(false);
 
+  // Reset rule state when modal opens or initialRule changes
   useEffect(() => {
-    if (initialRule) {
-      setRule(ensureObjectTypes(initialRule));
-    } else {
-      setRule(createEmptyRule());
+    if (isOpen) {
+      setIsInitialized(false); // Reset initialization flag
+      if (initialRule) {
+        const transformed = ensureObjectTypes(initialRule);
+        setRule(transformed);
+      } else {
+        setRule(createEmptyRule());
+      }
+      setIsInitialized(true); // Mark as initialized
     }
-  }, [initialRule, isOpen]);
+  }, [isOpen, initialRule]);
 
   if (!isOpen) return null;
+  
+  // Don't render until rule is initialized
+  if (!isInitialized) {
+    return (
+      <div className="fixed inset-0 z-50 overflow-y-auto">
+        <div className="fixed inset-0 bg-black bg-opacity-50" />
+        <div className="flex min-h-screen items-center justify-center p-4">
+          <div className="bg-white rounded-lg p-8">
+            <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-primary-600 mx-auto"></div>
+            <p className="mt-2 text-sm text-gray-500">Loading...</p>
+          </div>
+        </div>
+      </div>
+    );
+  }
 
   const handleSave = () => {
     // Basic validation
@@ -308,6 +341,16 @@ export default function RuleFormModal({
     [ContextType.SERVE]: 6,
   };
 
+  // Reverse mapping from numeric to string context type (for reference)
+  // const numericToContextType: Record<number, ContextType> = {
+  //   1: ContextType.PLAY,
+  //   2: ContextType.DOWNLOAD,
+  //   3: ContextType.THUMBNAIL,
+  //   4: ContextType.METADATA,
+  //   5: ContextType.EXPORT,
+  //   6: ContextType.SERVE,
+  // };
+
 // Map condition types for comparison
   const conditionTypeValues: Record<string, number> = {
     [ConditionType.AUTHENTICATED]: 6,
@@ -386,11 +429,55 @@ export default function RuleFormModal({
     const numericType = contextTypeMap[context];
 
     return contexts.some((c) => {
-      if (typeof c === 'string') return c === context;
-      if (typeof c === 'number') return c === numericType;
-      if (typeof c === 'object' && 'type' in c) {
-        return c.type === context || c.type === numericType;
+      // Handle null/undefined
+      if (c == null) {
+        return false;
       }
+
+      // Handle string context (e.g., 'play')
+      if (typeof c === 'string') {
+        const match = c === context || c.toLowerCase() === context.toLowerCase();
+        return match;
+      }
+
+      // Handle numeric context (e.g., 1)
+      if (typeof c === 'number') {
+        return c === numericType;
+      }
+
+      // Handle object context with type field
+      if (typeof c === 'object') {
+        // More robust check for 'type' property
+        if (!Object.prototype.hasOwnProperty.call(c, 'type')) {
+          return false;
+        }
+
+        const cType = (c as any).type;
+
+        // Skip if type is null/undefined
+        if (cType == null) {
+          return false;
+        }
+
+        // Compare with string context
+        if (typeof cType === 'string') {
+          // First, check if it's a numeric string (e.g., "1", "2", "3")
+          // This handles the case where the API returns type as "1" instead of 1
+          const numericValue = parseInt(cType, 10);
+          if (!isNaN(numericValue) && numericValue === numericType) {
+            return true;
+          }
+
+          // Otherwise, try string comparison
+          return cType === context || cType.toLowerCase() === context.toLowerCase();
+        }
+
+        // Compare with numeric type
+        if (typeof cType === 'number') {
+          return cType === numericType;
+        }
+      }
+
       return false;
     });
   };
