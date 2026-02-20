@@ -14,6 +14,9 @@ import {
   AnonymousIpCondition,
   HttpHeaderCondition,
   UserRoleCondition,
+  HashCondition,
+  SessionTypeCondition,
+  ActionNameCondition,
   BlockAction,
   PreviewAction,
   LimitFlavorsAction,
@@ -36,6 +39,9 @@ import AuthenticatedConditionForm from './conditions/AuthenticatedConditionForm'
 import AnonymousIpConditionForm from './conditions/AnonymousIpConditionForm';
 import UserRoleConditionForm from './conditions/UserRoleConditionForm';
 import HttpHeaderConditionForm from './conditions/HttpHeaderConditionForm';
+import HashConditionForm from './conditions/HashConditionForm';
+import SessionTypeConditionForm from './conditions/SessionTypeConditionForm';
+import ActionNameConditionForm from './conditions/ActionNameConditionForm';
 import BlockActionForm from './actions/BlockActionForm';
 import PreviewActionForm from './actions/PreviewActionForm';
 import LimitFlavorsActionForm from './actions/LimitFlavorsActionForm';
@@ -70,9 +76,12 @@ const conditionTypeMap: Record<number, string> = {
     9: 'KalturaSiteCondition',
     10: 'KalturaUserAgentCondition',
     15: 'KalturaUserRoleCondition',
+    16: 'KalturaHashCondition',
     18: 'KalturaHttpHeaderCondition',
     21: 'KalturaAnonymousIPCondition',
     23: 'KalturaScheduledCondition',
+    24: 'KalturaSessionTypeCondition',
+    25: 'KalturaActionNameCondition',
   };
 
   const actionTypeMap: Record<number, string> = {
@@ -274,9 +283,12 @@ export default function RuleFormModal({
       [ConditionType.SITE]: { objectType: 'KalturaSiteCondition', numericType: 9 },
       [ConditionType.USER_AGENT]: { objectType: 'KalturaUserAgentCondition', numericType: 10 },
       [ConditionType.USER_ROLE]: { objectType: 'KalturaUserRoleCondition', numericType: 15 },
+      [ConditionType.HASH]: { objectType: 'KalturaHashCondition', numericType: 16 },
       [ConditionType.HTTP_HEADER]: { objectType: 'KalturaHttpHeaderCondition', numericType: 18 },
       [ConditionType.ANONYMOUS_IP]: { objectType: 'KalturaAnonymousIPCondition', numericType: 21 },
       [ConditionType.SCHEDULED]: { objectType: 'KalturaScheduledCondition', numericType: 23 },
+      [ConditionType.SESSION_TYPE]: { objectType: 'KalturaSessionTypeCondition', numericType: 24 },
+      [ConditionType.ACTION_NAME]: { objectType: 'KalturaActionNameCondition', numericType: 25 },
     };
 
     const config = conditionConfig[type] || { objectType: 'KalturaCondition', numericType: type };
@@ -359,9 +371,12 @@ export default function RuleFormModal({
     [ConditionType.SITE]: 9,
     [ConditionType.USER_AGENT]: 10,
     [ConditionType.USER_ROLE]: 15,
+    [ConditionType.HASH]: 16,
     [ConditionType.HTTP_HEADER]: 18,
     [ConditionType.ANONYMOUS_IP]: 21,
     [ConditionType.SCHEDULED]: 23,
+    [ConditionType.SESSION_TYPE]: 24,
+    [ConditionType.ACTION_NAME]: 25,
   };
 
   // Map action types for comparison
@@ -388,6 +403,9 @@ export default function RuleFormModal({
       [ConditionType.ANONYMOUS_IP]: 'KalturaAnonymousIPCondition',
       [ConditionType.SCHEDULED]: 'KalturaScheduledCondition',
       [ConditionType.HTTP_HEADER]: 'KalturaHttpHeaderCondition',
+      [ConditionType.HASH]: 'KalturaHashCondition',
+      [ConditionType.SESSION_TYPE]: 'KalturaSessionTypeCondition',
+      [ConditionType.ACTION_NAME]: 'KalturaActionNameCondition',
     };
 
     const expectedObjectType = objectTypeMap[expectedType];
@@ -606,8 +624,11 @@ export default function RuleFormModal({
                     <option value={ConditionType.USER_AGENT}>User Agent</option>
                     <option value={ConditionType.USER_ROLE}>User Role</option>
                     <option value={ConditionType.HTTP_HEADER}>HTTP Header</option>
+                    <option value={ConditionType.HASH}>Hash/Secure Token</option>
                     <option value={ConditionType.SCHEDULED}>Scheduled</option>
                     <option value={ConditionType.AUTHENTICATED}>Session/Authentication</option>
+                    <option value={ConditionType.SESSION_TYPE}>Session Type</option>
+                    <option value={ConditionType.ACTION_NAME}>Action Name</option>
                   </select>
                 </div>
 
@@ -670,6 +691,24 @@ export default function RuleFormModal({
                           {isConditionType(condition, ConditionType.HTTP_HEADER) && (
                             <HttpHeaderConditionForm
                               condition={condition as HttpHeaderCondition}
+                              onChange={handleConditionChange}
+                            />
+                          )}
+                          {isConditionType(condition, ConditionType.HASH) && (
+                            <HashConditionForm
+                              condition={condition as HashCondition}
+                              onChange={handleConditionChange}
+                            />
+                          )}
+                          {isConditionType(condition, ConditionType.SESSION_TYPE) && (
+                            <SessionTypeConditionForm
+                              condition={condition as SessionTypeCondition}
+                              onChange={handleConditionChange}
+                            />
+                          )}
+                          {isConditionType(condition, ConditionType.ACTION_NAME) && (
+                            <ActionNameConditionForm
+                              condition={condition as ActionNameCondition}
                               onChange={handleConditionChange}
                             />
                           )}

@@ -72,6 +72,8 @@ export enum ConditionType {
   SCHEDULED = 'scheduled',
   ANONYMOUS_IP = 'anonymousIp',
   HTTP_HEADER = 'httpHeader',
+  SESSION_TYPE = 'sessionType',
+  ACTION_NAME = 'actionName',
 }
 
 export interface RuleCondition {
@@ -135,6 +137,22 @@ export interface HttpHeaderCondition extends RuleCondition {
 export interface UserRoleCondition extends RuleCondition {
   type: ConditionType.USER_ROLE;
   roleIds?: string; // Comma-separated role IDs
+}
+
+export interface HashCondition extends RuleCondition {
+  type: ConditionType.HASH;
+  hashSecret?: string; // The secret key used for hash validation
+  hashParameters?: string; // Comma-separated URL parameters to include in hash calculation
+}
+
+export interface SessionTypeCondition extends RuleCondition {
+  type: ConditionType.SESSION_TYPE;
+  sessionTypes?: string; // Comma-separated session types (e.g., "0,2" for USER and ADMIN)
+}
+
+export interface ActionNameCondition extends RuleCondition {
+  type: ConditionType.ACTION_NAME;
+  actionNames?: string; // Comma-separated action names (e.g., "list,get,play")
 }
 
 // Action Types

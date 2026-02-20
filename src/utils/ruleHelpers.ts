@@ -238,6 +238,8 @@ export function getConditionTypeLabel(type: ConditionType | string | number, obj
       'KalturaGeoDistanceCondition': 'Geo Distance',
       'KalturaOrCondition': 'OR Condition',
       'KalturaHashCondition': 'Hash',
+      'KalturaSessionTypeCondition': 'Session Type',
+      'KalturaActionNameCondition': 'Action Name',
       'KalturaDeliveryProfileCondition': 'Delivery Profile',
       'KalturaActiveEdgeCondition': 'Active Edge',
     };
@@ -270,6 +272,8 @@ export function getConditionTypeLabel(type: ConditionType | string | number, obj
     [ConditionType.GEO_DISTANCE]: 'Geo Distance',
     [ConditionType.OR_CONDITION]: 'OR Condition',
     [ConditionType.HASH]: 'Hash',
+    [ConditionType.SESSION_TYPE]: 'Session Type',
+    [ConditionType.ACTION_NAME]: 'Action Name',
     [ConditionType.DELIVERY_PROFILE]: 'Delivery Profile',
     [ConditionType.ACTIVE_EDGE]: 'Active Edge',
     [ConditionType.SCHEDULED]: 'Scheduled',
@@ -589,6 +593,53 @@ export function getConditionSummary(condition: RuleCondition): string {
       return `User must have role(s): ${roleCondition.roleIds}`;
     }
     return 'User role restriction';
+  }
+
+  // Hash condition
+  if (readableType.includes('hash') || objectType === 'KalturaHashCondition') {
+    const hashCondition = condition as any;
+    const parts: string[] = [];
+
+    if (hashCondition.hashSecret) {
+      // Don't display the full secret for security, just indicate it's set
+      parts.push('Secret: ***configured***');
+    }
+
+    if (hashCondition.hashParameters) {
+      parts.push(`Parameters: ${hashCondition.hashParameters}`);
+    }
+
+    return parts.length > 0 ? parts.join(' • ') : 'Secure hash token validation';
+  }
+
+  // Session Type condition
+  if (readableType.includes('session') && readableType.includes('type') || objectType === 'KalturaSessionTypeCondition') {
+    const sessionTypeCondition = condition as any;
+    if (sessionTypeCondition.sessionTypes) {
+      const types = sessionTypeCondition.sessionTypes.split(',').map((t: string) => t.trim());
+      const typeLabels = types.map((t: string) => {
+        if (t === '0') return 'USER';
+        if (t === '2') return 'ADMIN';
+        return `Type ${t}`;
+      });
+      return `Allowed session types: ${typeLabels.join(', ')}`;
+    }
+    return 'Session type restriction';
+  }
+
+  // Action Name condition
+  if (readableType.includes('action') && readableType.includes('name') || objectType === 'KalturaActionNameCondition') {
+    const actionNameCondition = condition as any;
+    if (actionNameCondition.actionNames) {
+      const actions = actionNameCondition.actionNames.split(',').map((a: string) => a.trim()).filter(Boolean);
+      if (actions.length > 0) {
+        const displayActions = actions.length > 3
+          ? `${actions.slice(0, 3).join(', ')}... (+${actions.length - 3} more)`
+          : actions.join(', ');
+        return `Allowed actions: ${displayActions}`;
+      }
+    }
+    return 'API action name restriction';
   }
 
   // Generic fallback - show all non-type properties
