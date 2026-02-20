@@ -100,9 +100,11 @@ export default function ActionNameConditionForm({
           {commonActions.map((action) => (
             <div key={action.value} className="flex items-start">
               <div className="flex items-center h-5">
-                <FormCheckbox
+                <input
+                  type="checkbox"
                   checked={selectedActions.has(action.value)}
                   onChange={() => handleActionToggle(action.value)}
+                  className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                 />
               </div>
               <div className="ml-3">

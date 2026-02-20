@@ -76,9 +76,11 @@ export default function SessionTypeConditionForm({
           {sessionTypes.map((st) => (
             <div key={st.value} className="flex items-start">
               <div className="flex items-center h-5">
-                <FormCheckbox
+                <input
+                  type="checkbox"
                   checked={selectedTypes.has(st.value)}
                   onChange={() => handleTypeToggle(st.value)}
+                  className="rounded border-gray-300 text-primary-600 focus:ring-primary-500"
                 />
               </div>
               <div className="ml-3">
