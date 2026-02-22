@@ -15,10 +15,12 @@ interface RulesListProps {
   rules: Rule[];
   onEdit?: (rule: Rule, index: number) => void;
   onDelete?: (index: number) => void;
+  onMoveUp?: (index: number) => void;
+  onMoveDown?: (index: number) => void;
   readOnly?: boolean;
 }
 
-export default function RulesList({ rules, onEdit, onDelete, readOnly = false }: RulesListProps) {
+export default function RulesList({ rules, onEdit, onDelete, onMoveUp, onMoveDown, readOnly = false }: RulesListProps) {
   if (!rules || rules.length === 0) {
     return (
       <div className="text-center py-12 bg-gray-50 rounded-lg border-2 border-dashed border-gray-300">
@@ -33,13 +35,14 @@ export default function RulesList({ rules, onEdit, onDelete, readOnly = false }:
     );
   }
 
-  // Group rules by category
-  const restrictionRules = rules.filter((rule) => {
-    return getRuleCategory(rule) === RuleCategory.RESTRICTION;
-  });
-  const actionRules = rules.filter((rule) => {
-    return getRuleCategory(rule) === RuleCategory.ACTION;
-  });
+  // Group rules by category with their original indices
+  const restrictionRules = rules
+    .map((rule, index) => ({ rule, index }))
+    .filter(({ rule }) => getRuleCategory(rule) === RuleCategory.RESTRICTION);
+  
+  const actionRules = rules
+    .map((rule, index) => ({ rule, index }))
+    .filter(({ rule }) => getRuleCategory(rule) === RuleCategory.ACTION);
 
   const renderRule = (rule: Rule, index: number) => {
     const category = getRuleCategory(rule);
@@ -93,6 +96,33 @@ export default function RulesList({ rules, onEdit, onDelete, readOnly = false }:
 
           {!readOnly && (
             <div className="flex gap-2 ml-4">
+              {/* Reorder buttons */}
+              <div className="flex flex-col gap-1 mr-2">
+                {onMoveUp && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onMoveUp(index)}
+                    disabled={index === 0}
+                    className="text-gray-600 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed px-2 py-0.5 h-6"
+                    title="Move rule up"
+                  >
+                    ▲
+                  </Button>
+                )}
+                {onMoveDown && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => onMoveDown(index)}
+                    disabled={index === rules.length - 1}
+                    className="text-gray-600 hover:text-gray-700 disabled:opacity-30 disabled:cursor-not-allowed px-2 py-0.5 h-6"
+                    title="Move rule down"
+                  >
+                    ▼
+                  </Button>
+                )}
+              </div>
               {onEdit && (
                 <Button
                   variant="ghost"
@@ -246,10 +276,7 @@ export default function RulesList({ rules, onEdit, onDelete, readOnly = false }:
             <span className="text-sm font-normal text-gray-500">({restrictionRules.length})</span>
           </h3>
           <div className="space-y-3">
-            {restrictionRules.map((rule) => {
-              const originalIndex = rules.indexOf(rule);
-              return renderRule(rule, originalIndex);
-            })}
+            {restrictionRules.map(({ rule, index }) => renderRule(rule, index))}
           </div>
         </div>
       )}
@@ -262,10 +289,7 @@ export default function RulesList({ rules, onEdit, onDelete, readOnly = false }:
             <span className="text-sm font-normal text-gray-500">({actionRules.length})</span>
           </h3>
           <div className="space-y-3">
-            {actionRules.map((rule) => {
-              const originalIndex = rules.indexOf(rule);
-              return renderRule(rule, originalIndex);
-            })}
+            {actionRules.map(({ rule, index }) => renderRule(rule, index))}
           </div>
         </div>
       )}

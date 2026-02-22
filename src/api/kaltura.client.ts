@@ -133,7 +133,23 @@ class KalturaClient {
       params
     );
 
-    return this.checkApiError(response.data);
+    const data = this.checkApiError(response.data);
+    
+    // Convert rules from object to array for each profile if necessary
+    if (data.objects && Array.isArray(data.objects)) {
+      data.objects = data.objects.map((profile: any) => {
+        if (profile.rules && typeof profile.rules === 'object' && !Array.isArray(profile.rules)) {
+          const rulesObj = profile.rules as Record<string, any>;
+          const rulesArray = Object.keys(rulesObj)
+            .sort((a, b) => parseInt(a) - parseInt(b)) // Sort by numeric key
+            .map(key => rulesObj[key]);
+          profile.rules = rulesArray;
+        }
+        return profile;
+      });
+    }
+    
+    return data;
   }
 
   async getProfile(id: number): Promise<AccessControlProfile> {
@@ -144,7 +160,18 @@ class KalturaClient {
       params
     );
 
-    return this.checkApiError(response.data);
+    const data = this.checkApiError(response.data);
+    
+    // Convert rules from object to array if necessary, maintaining numeric key order
+    if (data.rules && typeof data.rules === 'object' && !Array.isArray(data.rules)) {
+      const rulesObj = data.rules as Record<string, any>;
+      const rulesArray = Object.keys(rulesObj)
+        .sort((a, b) => parseInt(a) - parseInt(b)) // Sort by numeric key
+        .map(key => rulesObj[key]);
+      data.rules = rulesArray;
+    }
+    
+    return data;
   }
 
   async addProfile(profile: Partial<AccessControlProfile>): Promise<AccessControlProfile> {
@@ -157,7 +184,18 @@ class KalturaClient {
       params
     );
 
-    return this.checkApiError(response.data);
+    const data = this.checkApiError(response.data);
+    
+    // Convert rules from object to array if necessary
+    if (data.rules && typeof data.rules === 'object' && !Array.isArray(data.rules)) {
+      const rulesObj = data.rules as Record<string, any>;
+      const rulesArray = Object.keys(rulesObj)
+        .sort((a, b) => parseInt(a) - parseInt(b))
+        .map(key => rulesObj[key]);
+      data.rules = rulesArray;
+    }
+    
+    return data;
   }
 
   async updateProfile(
@@ -180,7 +218,18 @@ class KalturaClient {
 
     console.log('API response:', response.data);
 
-    return this.checkApiError(response.data);
+    const data = this.checkApiError(response.data);
+    
+    // Convert rules from object to array if necessary
+    if (data.rules && typeof data.rules === 'object' && !Array.isArray(data.rules)) {
+      const rulesObj = data.rules as Record<string, any>;
+      const rulesArray = Object.keys(rulesObj)
+        .sort((a, b) => parseInt(a) - parseInt(b))
+        .map(key => rulesObj[key]);
+      data.rules = rulesArray;
+    }
+    
+    return data;
   }
 
   async deleteProfile(id: number): Promise<void> {

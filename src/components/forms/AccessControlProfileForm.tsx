@@ -162,6 +162,22 @@ export default function AccessControlProfileForm({
     setEditingRuleIndex(null);
   };
 
+  const handleMoveUp = (index: number) => {
+    if (index > 0) {
+      const newRules = [...rules];
+      [newRules[index - 1], newRules[index]] = [newRules[index], newRules[index - 1]];
+      setRules(newRules);
+    }
+  };
+
+  const handleMoveDown = (index: number) => {
+    if (index < rules.length - 1) {
+      const newRules = [...rules];
+      [newRules[index], newRules[index + 1]] = [newRules[index + 1], newRules[index]];
+      setRules(newRules);
+    }
+  };
+
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="space-y-6">
       {/* Controller to properly track rules field in React Hook Form */}
@@ -305,6 +321,8 @@ export default function AccessControlProfileForm({
             rules={rules}
             onEdit={handleEditRule}
             onDelete={handleDeleteRule}
+            onMoveUp={handleMoveUp}
+            onMoveDown={handleMoveDown}
             readOnly={false}
           />
         </div>
