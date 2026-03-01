@@ -155,6 +155,16 @@ export interface ActionNameCondition extends RuleCondition {
   actionNames?: string; // Comma-separated action names (e.g., "list,get,play")
 }
 
+export interface DeliveryProfileCondition extends RuleCondition {
+  type: ConditionType.DELIVERY_PROFILE;
+  deliveryProfileIds?: string; // Comma-separated delivery profile IDs (e.g., "123,456")
+}
+
+export interface ActiveEdgeCondition extends RuleCondition {
+  type: ConditionType.ACTIVE_EDGE;
+  edgeServerIds?: string; // Comma-separated edge server IDs (e.g., "1,2,3")
+}
+
 // Action Types
 export enum ActionType {
   BLOCK = 'block',
@@ -197,7 +207,8 @@ export interface LimitDeliveryProfilesAction extends RuleAction {
 
 export interface ServeFromRemoteServerAction extends RuleAction {
   type: ActionType.SERVE_FROM_REMOTE_SERVER;
-  serverNodeIds?: string; // Comma-separated server node IDs
+  edgeServerIds?: string; // Comma-separated edge server IDs
+  seamlessFallbackEnabled?: NullableBoolean; // Enable seamless fallback to other servers
 }
 
 export interface ModifyRequestHostRegexAction extends RuleAction {

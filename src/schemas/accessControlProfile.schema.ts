@@ -76,6 +76,20 @@ export const scheduledConditionSchema = z.object({
   toDate: z.number().optional(),
 });
 
+export const deliveryProfileConditionSchema = z.object({
+  type: z.literal('deliveryProfile'),
+  not: z.boolean().optional(),
+  description: z.string().optional(),
+  deliveryProfileIds: z.string().optional(), // Comma-separated delivery profile IDs
+});
+
+export const activeEdgeConditionSchema = z.object({
+  type: z.literal('activeEdge'),
+  not: z.boolean().optional(),
+  description: z.string().optional(),
+  edgeServerIds: z.string().optional(), // Comma-separated edge server IDs
+});
+
 // Rule action schemas
 export const blockActionSchema = z.object({
   type: z.literal('block'),

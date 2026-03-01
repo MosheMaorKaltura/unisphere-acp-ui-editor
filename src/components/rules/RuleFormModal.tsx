@@ -17,6 +17,8 @@ import {
   HashCondition,
   SessionTypeCondition,
   ActionNameCondition,
+  DeliveryProfileCondition,
+  ActiveEdgeCondition,
   BlockAction,
   PreviewAction,
   LimitFlavorsAction,
@@ -42,6 +44,8 @@ import HttpHeaderConditionForm from './conditions/HttpHeaderConditionForm';
 import HashConditionForm from './conditions/HashConditionForm';
 import SessionTypeConditionForm from './conditions/SessionTypeConditionForm';
 import ActionNameConditionForm from './conditions/ActionNameConditionForm';
+import DeliveryProfileConditionForm from './conditions/DeliveryProfileConditionForm';
+import ActiveEdgeConditionForm from './conditions/ActiveEdgeConditionForm';
 import BlockActionForm from './actions/BlockActionForm';
 import PreviewActionForm from './actions/PreviewActionForm';
 import LimitFlavorsActionForm from './actions/LimitFlavorsActionForm';
@@ -75,9 +79,11 @@ const conditionTypeMap: Record<number, string> = {
     8: 'KalturaIpAddressCondition',
     9: 'KalturaSiteCondition',
     10: 'KalturaUserAgentCondition',
+    14: 'KalturaValidateActiveEdgeCondition',
     15: 'KalturaUserRoleCondition',
     16: 'KalturaHashCondition',
     18: 'KalturaHttpHeaderCondition',
+    19: 'KalturaDeliveryProfileCondition',
     21: 'KalturaAnonymousIPCondition',
     23: 'KalturaScheduledCondition',
     24: 'KalturaSessionTypeCondition',
@@ -89,9 +95,10 @@ const conditionTypeMap: Record<number, string> = {
     2: 'KalturaAccessControlPreviewAction',
     3: 'KalturaAccessControlLimitFlavorsAction',
     4: 'KalturaAccessControlLimitDeliveryProfilesAction',
-    5: 'KalturaAccessControlServeRemoteEdgeServerAction',
-    6: 'KalturaAccessControlModifyRequestHostRegexAction',
-    7: 'KalturaAccessControlDrmPolicyAction',
+    5: 'KalturaAccessControlModifyRequestHostRegexAction',
+    6: 'KalturaAccessControlServeRemoteEdgeServerAction',
+    7: 'KalturaAccessControlLimitThumbnailCaptureAction',
+    8: 'KalturaAccessControlDrmPolicyAction',
   };
 
   return {
@@ -127,6 +134,7 @@ const conditionTypeMap: Record<number, string> = {
         else if (objType === 'KalturaUserAgentCondition' || c.type === 10 || c.type === 'userAgent') {
           transformed.userAgentRegexList = valuesStr;
         }
+        // NOTE: Delivery Profile condition does NOT use values array - it uses deliveryProfileIds directly
       }
 
       // Also check if the properties already exist (not in values array format)
@@ -168,6 +176,34 @@ const conditionTypeMap: Record<number, string> = {
       // User Role condition fields
       if ((c as any).roleIds) {
         transformed.roleIds = (c as any).roleIds;
+      }
+
+      // Active Edge condition fields
+      if ((c as any).edgeServerIds) {
+        transformed.edgeServerIds = (c as any).edgeServerIds;
+      }
+
+      // Delivery Profile condition fields
+      // API format: deliveryProfileIds is an array of KalturaIntegerValue objects
+      // Form format: deliveryProfileIds is a comma-separated string
+      if ((c as any).deliveryProfileIds) {
+        const dpIds = (c as any).deliveryProfileIds;
+
+        if (typeof dpIds === 'string') {
+          // Already in form format
+          transformed.deliveryProfileIds = dpIds;
+        } else if (Array.isArray(dpIds)) {
+          // API format: array of KalturaIntegerValue objects or plain numbers
+          const ids = dpIds.map((item: any) => {
+            if (typeof item === 'object' && item.value !== undefined) {
+              return String(item.value);
+            }
+            return String(item);
+          }).filter(Boolean);
+          transformed.deliveryProfileIds = ids.join(', ');
+        } else {
+          transformed.deliveryProfileIds = String(dpIds);
+        }
       }
 
       // Convert numeric matchType to string for form
@@ -282,9 +318,11 @@ export default function RuleFormModal({
       [ConditionType.IP_ADDRESS]: { objectType: 'KalturaIpAddressCondition', numericType: 8 },
       [ConditionType.SITE]: { objectType: 'KalturaSiteCondition', numericType: 9 },
       [ConditionType.USER_AGENT]: { objectType: 'KalturaUserAgentCondition', numericType: 10 },
+      [ConditionType.ACTIVE_EDGE]: { objectType: 'KalturaValidateActiveEdgeCondition', numericType: 14 },
       [ConditionType.USER_ROLE]: { objectType: 'KalturaUserRoleCondition', numericType: 15 },
       [ConditionType.HASH]: { objectType: 'KalturaHashCondition', numericType: 16 },
       [ConditionType.HTTP_HEADER]: { objectType: 'KalturaHttpHeaderCondition', numericType: 18 },
+      [ConditionType.DELIVERY_PROFILE]: { objectType: 'KalturaDeliveryProfileCondition', numericType: 19 },
       [ConditionType.ANONYMOUS_IP]: { objectType: 'KalturaAnonymousIPCondition', numericType: 21 },
       [ConditionType.SCHEDULED]: { objectType: 'KalturaScheduledCondition', numericType: 23 },
       [ConditionType.SESSION_TYPE]: { objectType: 'KalturaSessionTypeCondition', numericType: 24 },
@@ -313,9 +351,10 @@ export default function RuleFormModal({
       [ActionType.PREVIEW]: { objectType: 'KalturaAccessControlPreviewAction', numericType: 2 },
       [ActionType.LIMIT_FLAVORS]: { objectType: 'KalturaAccessControlLimitFlavorsAction', numericType: 3 },
       [ActionType.LIMIT_DELIVERY_PROFILES]: { objectType: 'KalturaAccessControlLimitDeliveryProfilesAction', numericType: 4 },
-      [ActionType.SERVE_FROM_REMOTE_SERVER]: { objectType: 'KalturaAccessControlServeRemoteEdgeServerAction', numericType: 5 },
-      [ActionType.REQUEST_HOST_REGEX]: { objectType: 'KalturaAccessControlModifyRequestHostRegexAction', numericType: 6 },
-      [ActionType.DRM_POLICY]: { objectType: 'KalturaAccessControlDrmPolicyAction', numericType: 7 },
+      [ActionType.REQUEST_HOST_REGEX]: { objectType: 'KalturaAccessControlModifyRequestHostRegexAction', numericType: 5 },
+      [ActionType.SERVE_FROM_REMOTE_SERVER]: { objectType: 'KalturaAccessControlServeRemoteEdgeServerAction', numericType: 6 },
+      [ActionType.LIMIT_THUMBNAIL_CAPTURE]: { objectType: 'KalturaAccessControlLimitThumbnailCaptureAction', numericType: 7 },
+      [ActionType.DRM_POLICY]: { objectType: 'KalturaAccessControlDrmPolicyAction', numericType: 8 },
     };
 
     const config = actionConfig[type] || { objectType: 'KalturaRuleAction', numericType: type };
@@ -370,9 +409,11 @@ export default function RuleFormModal({
     [ConditionType.IP_ADDRESS]: 8,
     [ConditionType.SITE]: 9,
     [ConditionType.USER_AGENT]: 10,
+    [ConditionType.ACTIVE_EDGE]: 14,
     [ConditionType.USER_ROLE]: 15,
     [ConditionType.HASH]: 16,
     [ConditionType.HTTP_HEADER]: 18,
+    [ConditionType.DELIVERY_PROFILE]: 19,
     [ConditionType.ANONYMOUS_IP]: 21,
     [ConditionType.SCHEDULED]: 23,
     [ConditionType.SESSION_TYPE]: 24,
@@ -385,9 +426,10 @@ export default function RuleFormModal({
     [ActionType.PREVIEW]: 2,
     [ActionType.LIMIT_FLAVORS]: 3,
     [ActionType.LIMIT_DELIVERY_PROFILES]: 4,
-    [ActionType.SERVE_FROM_REMOTE_SERVER]: 5,
-    [ActionType.REQUEST_HOST_REGEX]: 6,
-    [ActionType.DRM_POLICY]: 7,
+    [ActionType.REQUEST_HOST_REGEX]: 5,
+    [ActionType.SERVE_FROM_REMOTE_SERVER]: 6,
+    [ActionType.LIMIT_THUMBNAIL_CAPTURE]: 7,
+    [ActionType.DRM_POLICY]: 8,
   };
 
 // Helper to check if condition matches a type
@@ -399,6 +441,7 @@ export default function RuleFormModal({
       [ConditionType.IP_ADDRESS]: 'KalturaIpAddressCondition',
       [ConditionType.SITE]: 'KalturaSiteCondition',
       [ConditionType.USER_AGENT]: 'KalturaUserAgentCondition',
+      [ConditionType.ACTIVE_EDGE]: 'KalturaValidateActiveEdgeCondition',
       [ConditionType.USER_ROLE]: 'KalturaUserRoleCondition',
       [ConditionType.ANONYMOUS_IP]: 'KalturaAnonymousIPCondition',
       [ConditionType.SCHEDULED]: 'KalturaScheduledCondition',
@@ -406,6 +449,7 @@ export default function RuleFormModal({
       [ConditionType.HASH]: 'KalturaHashCondition',
       [ConditionType.SESSION_TYPE]: 'KalturaSessionTypeCondition',
       [ConditionType.ACTION_NAME]: 'KalturaActionNameCondition',
+      [ConditionType.DELIVERY_PROFILE]: 'KalturaDeliveryProfileCondition',
     };
 
     const expectedObjectType = objectTypeMap[expectedType];
@@ -622,6 +666,7 @@ export default function RuleFormModal({
                     <option value={ConditionType.ANONYMOUS_IP}>Anonymous IP</option>
                     <option value={ConditionType.SITE}>Site/Domain</option>
                     <option value={ConditionType.USER_AGENT}>User Agent</option>
+                    <option value={ConditionType.ACTIVE_EDGE}>Active Edge Server</option>
                     <option value={ConditionType.USER_ROLE}>User Role</option>
                     <option value={ConditionType.HTTP_HEADER}>HTTP Header</option>
                     <option value={ConditionType.HASH}>Hash/Secure Token</option>
@@ -629,6 +674,7 @@ export default function RuleFormModal({
                     <option value={ConditionType.AUTHENTICATED}>Session/Authentication</option>
                     <option value={ConditionType.SESSION_TYPE}>Session Type</option>
                     <option value={ConditionType.ACTION_NAME}>Action Name</option>
+                    <option value={ConditionType.DELIVERY_PROFILE}>Delivery Profile</option>
                   </select>
                 </div>
 
@@ -718,9 +764,21 @@ export default function RuleFormModal({
                               onChange={handleConditionChange}
                             />
                           )}
+                          {isConditionType(condition, ConditionType.ACTIVE_EDGE) && (
+                            <ActiveEdgeConditionForm
+                              condition={condition as ActiveEdgeCondition}
+                              onChange={handleConditionChange}
+                            />
+                          )}
                           {isConditionType(condition, ConditionType.AUTHENTICATED) && (
                             <AuthenticatedConditionForm
                               condition={condition as AuthenticatedCondition}
+                              onChange={handleConditionChange}
+                            />
+                          )}
+                          {isConditionType(condition, ConditionType.DELIVERY_PROFILE) && (
+                            <DeliveryProfileConditionForm
+                              condition={condition as DeliveryProfileCondition}
                               onChange={handleConditionChange}
                             />
                           )}

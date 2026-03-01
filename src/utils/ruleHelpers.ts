@@ -46,19 +46,20 @@ const CONDITION_TYPE_MAP: Record<string | number, string> = {
   11: 'Field Match',
   12: 'Field Compare',
   13: 'Asset Properties Compare',
-  14: 'User Email',
+  14: 'Active Edge Validate',
   15: 'User Role',
   16: 'Geo Distance',
   17: 'Or Condition',
   18: 'HTTP Header',
   19: 'Delivery Profile',
-  20: 'Active Edge Validate',
+  20: 'Active Edge Validate', // Legacy mapping, correct value is 14
   21: 'Anonymous IP',
   'authenticated': 'Authenticated',
   'country': 'Country',
   'ipAddress': 'IP Address',
   'site': 'Site',
   'userAgent': 'User Agent',
+  'activeEdge': 'Active Edge Server',
   'userRole': 'User Role',
   'anonymousIp': 'Anonymous IP',
   'httpHeader': 'HTTP Header',
@@ -71,8 +72,8 @@ const ACTION_TYPE_MAP: Record<string | number, string> = {
   2: 'Preview',
   3: 'Limit Flavors',
   4: 'Limit Delivery Profiles',
-  5: 'Serve From Remote Server',
-  6: 'Request Host Regex',
+  5: 'Request Host Regex',
+  6: 'Serve From Remote Server',
   7: 'Limit Thumbnail Capture',
   8: 'DRM Policy',
   9: 'Limit Transcoding',
@@ -80,8 +81,9 @@ const ACTION_TYPE_MAP: Record<string | number, string> = {
   'preview': 'Preview',
   'limitFlavors': 'Limit Flavors',
   'limitDeliveryProfiles': 'Limit Delivery Profiles',
-  'serveFromRemoteServer': 'Serve From Remote Server',
   'requestHostRegex': 'Request Host Regex',
+  'serveFromRemoteServer': 'Serve From Remote Server',
+  'limitThumbnailCapture': 'Limit Thumbnail Capture',
   'drmPolicy': 'DRM Policy',
 };
 
@@ -241,7 +243,7 @@ export function getConditionTypeLabel(type: ConditionType | string | number, obj
       'KalturaSessionTypeCondition': 'Session Type',
       'KalturaActionNameCondition': 'Action Name',
       'KalturaDeliveryProfileCondition': 'Delivery Profile',
-      'KalturaActiveEdgeCondition': 'Active Edge',
+      'KalturaValidateActiveEdgeCondition': 'Active Edge Server',
     };
 
     const label = objectTypeLabels[objectType];
@@ -275,7 +277,7 @@ export function getConditionTypeLabel(type: ConditionType | string | number, obj
     [ConditionType.SESSION_TYPE]: 'Session Type',
     [ConditionType.ACTION_NAME]: 'Action Name',
     [ConditionType.DELIVERY_PROFILE]: 'Delivery Profile',
-    [ConditionType.ACTIVE_EDGE]: 'Active Edge',
+    [ConditionType.ACTIVE_EDGE]: 'Active Edge Server',
     [ConditionType.SCHEDULED]: 'Scheduled',
   };
 
@@ -642,6 +644,59 @@ export function getConditionSummary(condition: RuleCondition): string {
     return 'API action name restriction';
   }
 
+  // Active Edge condition
+  if (readableType.includes('edge') || objectType === 'KalturaValidateActiveEdgeCondition') {
+    const activeEdgeCondition = condition as any;
+    if (activeEdgeCondition.edgeServerIds) {
+      const ids = activeEdgeCondition.edgeServerIds.split(',').map((id: string) => id.trim()).filter(Boolean);
+      if (ids.length > 0) {
+        const displayIds = ids.length > 3
+          ? `${ids.slice(0, 3).join(', ')}... (+${ids.length - 3} more)`
+          : ids.join(', ');
+        return `Edge server IDs: ${displayIds}`;
+      }
+    }
+    return 'Active edge server validation';
+  }
+
+  // Delivery Profile condition
+  if (readableType.includes('delivery') || objectType === 'KalturaDeliveryProfileCondition') {
+    const deliveryProfileCondition = condition as any;
+
+    // Parse delivery profile IDs
+    // API format: deliveryProfileIds is an array of KalturaIntegerValue objects
+    // Form format: deliveryProfileIds is a comma-separated string
+    let idsArray: string[] = [];
+
+    if (deliveryProfileCondition.deliveryProfileIds) {
+      const dpIds = deliveryProfileCondition.deliveryProfileIds;
+
+      if (typeof dpIds === 'string') {
+        // Form format: comma-separated string
+        idsArray = dpIds.split(',').map((id: string) => id.trim()).filter(Boolean);
+      } else if (Array.isArray(dpIds)) {
+        // API format: array of KalturaIntegerValue objects or plain numbers
+        idsArray = dpIds.map((item: any) => {
+          if (typeof item === 'object' && item.value !== undefined) {
+            return String(item.value);
+          }
+          return String(item);
+        }).filter(Boolean);
+      } else {
+        idsArray = [String(dpIds)];
+      }
+    }
+
+    if (idsArray.length > 0) {
+      const displayIds = idsArray.length > 3
+        ? `${idsArray.slice(0, 3).join(', ')}... (+${idsArray.length - 3} more)`
+        : idsArray.join(', ');
+      return `Delivery profile IDs: ${displayIds}`;
+    }
+
+    return 'Delivery profile restriction';
+  }
+
   // Generic fallback - show all non-type properties
   const props = Object.keys(condition)
     .filter(key => key !== 'type' && key !== 'objectType' && key !== 'not' && key !== 'description')
@@ -697,9 +752,25 @@ export function getActionSummary(action: RuleAction): string {
   }
 
   // Serve from remote server
-  if (readableType.includes('server') || objectType === 'KalturaAccessControlServeRemoteEdgeServerAction') {
-    const nodes = actionObj.serverNodeIds || 'N/A';
-    return `Serve from servers: ${nodes}`;
+  if (readableType.includes('server') || readableType.includes('edge') || objectType === 'KalturaAccessControlServeRemoteEdgeServerAction') {
+    const parts: string[] = [];
+    const edgeServers = actionObj.edgeServerIds || actionObj.serverNodeIds; // Support both old and new field names
+
+    if (edgeServers) {
+      parts.push(`Edge servers: ${edgeServers}`);
+    }
+
+    if (actionObj.seamlessFallbackEnabled != null) {
+      const fallbackLabels: Record<number, string> = {
+        [-1]: 'Default',
+        [0]: 'Disabled',
+        [1]: 'Enabled',
+      };
+      const fallbackLabel = fallbackLabels[actionObj.seamlessFallbackEnabled] || String(actionObj.seamlessFallbackEnabled);
+      parts.push(`Fallback: ${fallbackLabel}`);
+    }
+
+    return parts.length > 0 ? parts.join(' • ') : 'Serve from remote edge servers';
   }
 
   // Modify request host
@@ -822,6 +893,24 @@ export function transformRuleForApi(rule: Rule): Rule {
         delete transformed.userAgentRegexList; // Remove form field
       }
 
+      // Delivery Profile condition: convert deliveryProfileIds string to KalturaIntegerValueArray
+      // NOTE: Unlike other conditions, deliveryProfileIds is a direct property, not a values array
+      if ((objType === 'KalturaDeliveryProfileCondition' || condition.type === 19 || condition.type === 'deliveryProfile') && (condition as any).deliveryProfileIds) {
+        const ids = (condition as any).deliveryProfileIds;
+
+        // If it's already an array of KalturaIntegerValue objects, keep it
+        if (Array.isArray(ids) && ids.length > 0 && typeof ids[0] === 'object' && ids[0].objectType === 'KalturaIntegerValue') {
+          transformed.deliveryProfileIds = ids;
+        } else if (typeof ids === 'string') {
+          // Convert comma-separated string to array of KalturaIntegerValue objects
+          const idList = ids.split(/[,\n]/).map((id: string) => id.trim()).filter(Boolean);
+          transformed.deliveryProfileIds = idList.map((id: string) => ({
+            objectType: 'KalturaIntegerValue',
+            value: parseInt(id, 10),
+          }));
+        }
+      }
+
       // Authenticated condition: convert privileges array to KalturaStringValue objects
       if ((objType === 'KalturaAuthenticatedCondition' || condition.type === 6 || condition.type === 'authenticated') && (condition as any).privileges) {
         const privileges = (condition as any).privileges;
@@ -930,8 +1019,8 @@ export function generateRuleDescription(rule: Rule): string {
     const deliveryMode = (primaryAction as any).isBlockedList ? 'Block' : 'Restrict to';
     const deliveryIds = (primaryAction as any).deliveryProfileIds || 'specified';
     actionText = `${deliveryMode} delivery profiles: ${deliveryIds}`;
-  } else if (actionTypeLabel.includes('server') || actionTypeLabel.includes('remote')) {
-    actionText = 'Serve from specific server nodes';
+  } else if (actionTypeLabel.includes('server') || actionTypeLabel.includes('remote') || actionTypeLabel.includes('edge')) {
+    actionText = 'Serve from specific edge servers';
   } else if (actionTypeLabel.includes('host') || actionTypeLabel.includes('regex')) {
     actionText = 'Modify request host';
   } else if (actionTypeLabel.includes('drm')) {
@@ -1004,6 +1093,36 @@ export function generateRuleDescription(rule: Rule): string {
     } else {
       conditionText = 'for authenticated users';
     }
+  } else if (conditionTypeLabel.includes('edge')) {
+    const edgeServerIds = (primaryCondition as any).edgeServerIds;
+    const edgeNot = primaryCondition.not ? 'when edge servers NOT active' : 'when edge servers active';
+    conditionText = edgeServerIds ? `${edgeNot}: ${edgeServerIds}` : 'based on active edge servers';
+  } else if (conditionTypeLabel.includes('delivery')) {
+    // Parse delivery profile IDs
+    // API format: deliveryProfileIds is an array of KalturaIntegerValue objects
+    // Form format: deliveryProfileIds is a comma-separated string
+    let deliveryIdsStr = '';
+
+    if ((primaryCondition as any).deliveryProfileIds) {
+      const dpIds = (primaryCondition as any).deliveryProfileIds;
+
+      if (typeof dpIds === 'string') {
+        deliveryIdsStr = dpIds;
+      } else if (Array.isArray(dpIds)) {
+        const ids = dpIds.map((item: any) => {
+          if (typeof item === 'object' && item.value !== undefined) {
+            return String(item.value);
+          }
+          return String(item);
+        }).filter(Boolean);
+        deliveryIdsStr = ids.join(', ');
+      } else {
+        deliveryIdsStr = String(dpIds);
+      }
+    }
+
+    const deliveryNot = primaryCondition.not ? 'not using' : 'using';
+    conditionText = deliveryIdsStr ? `${deliveryNot} delivery profiles: ${deliveryIdsStr}` : 'based on delivery profile';
   } else {
     conditionText = `when ${getConditionTypeLabel(primaryCondition.type, (primaryCondition as any).objectType)}`;
   }
