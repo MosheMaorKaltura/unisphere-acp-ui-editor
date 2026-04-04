@@ -32,7 +32,7 @@ A modern React application for managing Kaltura Access Control Profiles. This UI
 
 ### Prerequisites
 - Node.js 18+ and npm/yarn
-- Kaltura Partner ID and Admin Secret
+- Kaltura Session (KS) or Partner ID and Admin Secret
 
 ### Installation
 
@@ -43,10 +43,8 @@ npm install
 # Copy environment template
 cp .env.example .env
 
-# Edit .env with your Kaltura credentials
+# Edit .env with your Kaltura credentials (optional)
 # VITE_API_URL=https://www.kaltura.com
-# VITE_PARTNER_ID=your_partner_id
-# VITE_ADMIN_SECRET=your_admin_secret
 ```
 
 ### Development
@@ -57,6 +55,48 @@ npm run dev
 
 # Open browser to http://localhost:3000
 ```
+
+### Authentication
+
+The application supports two authentication modes:
+
+#### 1. Query Parameter Authentication (Embedded Mode)
+
+Load the application with pre-authenticated credentials via URL query parameters. This bypasses the login page and takes you directly to the profiles list.
+
+**Usage:**
+```
+http://localhost:3000/?ks=YOUR_KALTURA_SESSION&serviceUrl=https://www.kaltura.com
+```
+
+**Parameters:**
+- `ks` - Your Kaltura Session string
+- `serviceUrl` - Kaltura API endpoint (e.g., `https://www.kaltura.com`)
+
+**Example:**
+```
+http://localhost:3000/?ks=djJ8MjE4MDQ4MX...&serviceUrl=https://www.kaltura.com
+```
+
+**Features:**
+- Automatically authenticates on page load
+- Validates the KS with the Kaltura API
+- Removes query parameters from URL after successful authentication
+- Stores credentials in localStorage for subsequent sessions
+- Shows loading state during initialization
+
+**Use Cases:**
+- Embedding the UI in an iframe
+- Direct links from authenticated applications
+- Testing and automation
+- Single sign-on (SSO) scenarios
+
+#### 2. Interactive Login (Default Mode)
+
+If no query parameters are provided, the application shows a login page where users can manually enter:
+- Kaltura Server URL
+- Kaltura Session (KS)
+- Remember Me option (stores KS in localStorage)
 
 ### Build
 
@@ -166,10 +206,11 @@ All forms include comprehensive validation:
 
 ## Security
 
-- Admin secret stored securely in environment variables
 - Kaltura Session (KS) used for all API calls
-- Session stored in localStorage (24-hour expiry)
+- Session stored in localStorage (automatic expiry based on KS TTL)
 - No credentials transmitted to third parties
+- Query parameters removed from URL after authentication
+- KS validation performed on every authentication attempt
 
 ## Browser Support
 

@@ -1,23 +1,16 @@
-import { defineConfig } from 'vite'
-import react from '@vitejs/plugin-react'
-import path from 'path'
+import { defineConfig } from "vite"
+import { viteSingleFile } from "vite-plugin-singlefile"
+import path from "path" // Import the path module
 
-// https://vitejs.dev/config/
 export default defineConfig({
-  plugins: [react()],
+  plugins: [viteSingleFile()],
   resolve: {
     alias: {
-      '@': path.resolve(__dirname, './src'),
+      // This tells Vite that "@" refers to your "src" folder
+      "@": path.resolve(__dirname, "./src"),
     },
   },
-  server: {
-    port: 3000,
-    proxy: {
-      '/api': {
-        target: process.env.VITE_API_URL || 'https://www.kaltura.com',
-        changeOrigin: true,
-        rewrite: (path) => path.replace(/^\/api/, '/api_v3'),
-      },
-    },
+  build: {
+    assetsInlineLimit: 100000000, 
   },
 })

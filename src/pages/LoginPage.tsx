@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 import { useAuth } from '@/contexts/AuthContext';
 import FormInput from '@/components/ui/FormInput';
 import FormCheckbox from '@/components/ui/FormCheckbox';
@@ -7,6 +7,7 @@ import Button from '@/components/ui/Button';
 
 export default function LoginPage() {
   const navigate = useNavigate();
+  const location = useLocation();
   const { login } = useAuth();
 
   // Load saved credentials from localStorage
@@ -44,7 +45,9 @@ export default function LoginPage() {
         localStorage.removeItem('kaltura_saved_ks');
       }
 
-      navigate('/profiles');
+      // Navigate to the current path or default to /profiles if on /login
+      const destination = location.pathname === '/login' ? '/profiles' : location.pathname;
+      navigate(destination);
     } catch (err: any) {
       setError(err.message || 'Authentication failed');
     } finally {
